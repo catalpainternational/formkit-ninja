@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A form's version can be minted when its design is saved.** For an application whose forms are designed in its running database, `schema_version.mint_schema_version(form_type, by=..., reason=...)` gives the form its next version from inside the save's transaction, in the same table and by the same count as a migration's `MintSchemaVersion`, and returns the new row; `emit_schema_versions` turns it into an event to append to the schema stream. The row's `migration` column says what minted it, `"<reason> (by <who>)"` for a design save. The account of Shared ADR-0006 in `schema_version.py` now says a migration is no longer the only minter; the shared ADR itself needs the same amendment. A version minted this way cannot be unminted, so a migration that minted an earlier version of the same form can no longer be unapplied.
+
 ## [7.3.0] - 2026-11-25
 
 ### Added

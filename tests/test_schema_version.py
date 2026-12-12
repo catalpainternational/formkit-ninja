@@ -1,4 +1,4 @@
-"""A form's schema version: counted per form, minted only by a migration (#108).
+"""A form's schema version: counted per form, minted by a migration or a design save (#108).
 
 What a later change could quietly break: a form never minted reads as 1 and
 leaves its schema stream exactly as it was; each mint is the next number, per
@@ -42,6 +42,7 @@ from formkit_ninja.schema_version import (
     UnknownFormTypeWarning,
     current_schema_version,
     current_schema_versions,
+    mint_schema_version,
 )
 
 FORM = "TF_6_1_1"
@@ -123,6 +124,66 @@ class TestMinting:
 
 @pytest.mark.django_db
 @pytest.mark.no_split_on_save
+class TestMintingOnADesignSave:
+    """``mint_schema_version``: the same count as a migration's mint, kept or lost with the save.
+
+    Mutation record (12 Dec 2026), each one at a time through ``mutate.py``, each red in the test named:
+
+    - recording ``reason`` alone, not who saved: ``test_it_takes_the_next_number_after_a_migrations_mint``
+      and ``test_the_mint_reaches_the_stream_saying_who_saved``;
+    - no check for an empty ``by`` or ``reason``: both cases of ``test_it_needs_who_and_why``;
+    - no length check: ``test_a_name_too_long_for_the_column_is_refused_not_cut``;
+    - no unknown-form warning: ``test_minting_a_form_this_database_has_never_seen_warns_and_still_mints``;
+    - ``>=`` for ``>`` in the length check (review round 1): ``test_a_name_too_long_for_the_column_is_refused_not_cut``;
+    - the old "unapply that migration" advice when a design save minted later:
+      ``TestUnminting.test_a_design_save_after_a_migrations_mint_keeps_that_migration_applied``.
+
+    ``test_a_save_that_fails_mints_nothing`` pins what P7 relies on, that the mint joins the caller's
+    transaction; no line here does that, so it has no mutation.
+    """
+
+    def test_it_takes_the_next_number_after_a_migrations_mint(self, state, known_form) -> None:
+        _mint(FORM, "consumer.0100_a", state)
+        row = mint_schema_version(FORM, by="maria", reason="design save")
+        assert (row.version, row.migration) == (3, "design save (by maria)")
+        assert _versions() == [(2, "consumer.0100_a"), (3, "design save (by maria)")]
+        assert current_schema_version(FORM) == 3
+
+    def test_a_save_that_fails_mints_nothing(self, known_form) -> None:
+        from django.db import transaction
+
+        with pytest.raises(RuntimeError), transaction.atomic():
+            mint_schema_version(FORM, by="maria", reason="design save")
+            raise RuntimeError("the save failed")
+        assert _versions() == []
+
+    @pytest.mark.parametrize(("by", "reason"), [("", "design save"), ("maria", "")])
+    def test_it_needs_who_and_why(self, known_form, by, reason) -> None:
+        with pytest.raises(ValueError, match="who saved"):
+            mint_schema_version(FORM, by=by, reason=reason)
+        assert _versions() == []
+
+    def test_a_name_too_long_for_the_column_is_refused_not_cut(self, known_form) -> None:
+        reason = "design save"
+        fits = 255 - len(f"{reason} (by )")
+        with pytest.raises(ValueError, match="longer than 255"):
+            mint_schema_version(FORM, by="m" * (fits + 1), reason=reason)
+        assert _versions() == []
+        assert len(mint_schema_version(FORM, by="m" * fits, reason=reason).migration) == 255
+
+    def test_minting_a_form_this_database_has_never_seen_warns_and_still_mints(self) -> None:
+        with pytest.warns(UnknownFormTypeWarning, match="'TF_9_9'"):
+            mint_schema_version("TF_9_9", by="maria", reason="design save")
+        assert current_schema_version("TF_9_9") == 2
+
+    def test_the_mint_reaches_the_stream_saying_who_saved(self, known_form) -> None:
+        row = mint_schema_version(FORM, by="maria", reason="design save")
+        [event] = emit_schema_versions([row], prior_version=1)
+        assert (event.version, event.migration) == (2, "design save (by maria)")
+
+
+@pytest.mark.django_db
+@pytest.mark.no_split_on_save
 class TestUnminting:
     def test_unapplying_the_migration_removes_the_version_it_minted(self, state, known_form) -> None:
         _mint(FORM, "consumer.0100_a", state)
@@ -133,9 +194,16 @@ class TestUnminting:
     def test_unminting_under_a_later_version_is_refused_and_changes_nothing(self, state, known_form) -> None:
         _mint(FORM, "consumer.0100_a", state)
         _mint(FORM, "consumer.0101_b", state)
-        with pytest.raises(IrreversibleError, match="v2 from consumer.0100_a: v3 was minted after it by consumer.0101_b"):
+        with pytest.raises(IrreversibleError, match=r"v2 from consumer.0100_a: v3 was minted after it \(consumer.0101_b\)"):
             _unmint(FORM, "consumer.0100_a", state)
         assert _versions() == [(2, "consumer.0100_a"), (3, "consumer.0101_b")]
+
+    def test_a_design_save_after_a_migrations_mint_keeps_that_migration_applied(self, state, known_form) -> None:
+        _mint(FORM, "consumer.0100_a", state)
+        mint_schema_version(FORM, by="maria", reason="design save")
+        with pytest.raises(IrreversibleError, match="if a design save minted it, it cannot be unminted"):
+            _unmint(FORM, "consumer.0100_a", state)
+        assert _versions() == [(2, "consumer.0100_a"), (3, "design save (by maria)")]
 
     def test_unminting_a_version_that_was_never_minted_here_changes_nothing(self, state) -> None:
         """A migration applied with --fake never ran its forward step; undoing it must not fail."""

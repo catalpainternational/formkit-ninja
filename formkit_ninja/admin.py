@@ -1270,7 +1270,7 @@ class OptionLabelAdmin(OptionEditPolicyAdminMixin, admin.ModelAdmin):
 
 @admin.register(models.SchemaVersion)
 class SchemaVersionAdmin(admin.ModelAdmin):
-    """Read-only: only a migration mints a version (Shared ADR-0006)."""
+    """Read-only: a version is minted by a migration or a design save, never by hand (Shared ADR-0006)."""
 
     list_display = ("form_type", "version", "migration", "minted_at")
     list_filter = ("form_type",)
