@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- **`import_forms` without `--delete-everything`.** It deletes every node, option and schema before loading the bundled samples. It still does, but now warns unless given `--delete-everything`; a later major release will refuse to run without the flag.
+
 ## [7.3.0] - 2026-11-25
 
 ### Added

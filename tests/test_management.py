@@ -107,7 +107,7 @@ def test_import_forms_command():
     out = StringIO()
     err = StringIO()
     try:
-        call_command("import_forms", stdout=out, stderr=err, verbosity=0)
+        call_command("import_forms", "--delete-everything", stdout=out, stderr=err, verbosity=0)
         # After import, should have schemas/nodes (if schemas exist)
         final_schemas = models.FormKitSchema.objects.count()
         final_nodes = models.FormKitSchemaNode.objects.count()
@@ -144,7 +144,7 @@ def test_import_forms_command_clears_existing():
     out = StringIO()
     err = StringIO()
     try:
-        call_command("import_forms", stdout=out, stderr=err, verbosity=0)
+        call_command("import_forms", "--delete-everything", stdout=out, stderr=err, verbosity=0)
         # Command should clear existing data before importing
         # So count might be different (depends on how many schemas exist)
         final_count = models.FormKitSchema.objects.count()
@@ -170,7 +170,7 @@ def test_import_forms_command_handles_invalid_schemas():
     out = StringIO()
     err = StringIO()
     try:
-        call_command("import_forms", stdout=out, stderr=err, verbosity=0)
+        call_command("import_forms", "--delete-everything", stdout=out, stderr=err, verbosity=0)
         # Command should complete (might have errors but shouldn't crash)
         assert True
     except SystemExit:
@@ -182,3 +182,36 @@ def test_import_forms_command_handles_invalid_schemas():
         error_msg = str(e).lower()
         # Just verify it's a reasonable error, not a code bug
         assert len(error_msg) > 0
+
+
+@pytest.mark.django_db
+def test_import_forms_warns_unless_told_to_delete_everything():
+    import warnings
+
+    from django.core.management import call_command
+
+    def run(*args):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            try:
+                call_command("import_forms", *args)
+            except Exception:  # the bundled samples do not all import; only the warning matters here
+                pass
+        return [w for w in caught if issubclass(w.category, DeprecationWarning) and "--delete-everything" in str(w.message)]
+
+    assert run()
+    assert not run("--delete-everything")
+
+
+@pytest.mark.django_db
+def test_import_forms_tells_the_operator_on_stderr():
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    err = StringIO()
+    try:
+        call_command("import_forms", stderr=err)
+    except Exception:  # the bundled samples do not all import; only the notice matters here
+        pass
+    assert "--delete-everything" in err.getvalue()
