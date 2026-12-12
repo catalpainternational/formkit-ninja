@@ -19,6 +19,7 @@ from django.db import models, router, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from formkit_ninja.form_submission import old_history
 from formkit_ninja.form_submission.compat import RepeaterOrderDescriptor, warn_on_write
 from formkit_ninja.form_submission.emit import Emission, emit_submission
 from formkit_ninja.form_submission.ordering import plan_ranks
@@ -92,12 +93,10 @@ def _compared(state: SubmissionState) -> dict[str, Any]:
 _writes_in_progress: ContextVar[Mapping[str, list]] = ContextVar("formkit_ninja_submission_writes_in_progress", default={})
 
 
-# Deletes are tracked explicitly. django-pghistory 3.x defaults to
-# ``(InsertEvent(), UpdateEvent())`` when ``track()`` is called with no arguments — 2.x
-# included deletes — so a bare decorator silently stopped recording them at the 3.0 upgrade.
-# A hard delete is exactly the event an audit trail exists for: without this, a deleted
-# submission leaves its content in the event table and nothing at all to say it is gone.
-@pghistory.track(pghistory.InsertEvent(), pghistory.UpdateEvent(), pghistory.DeleteEvent())
+# The old history (pghistory). Up to 7.x a database trigger wrote a row to it on every insert,
+# update and delete. From 8.0 nothing writes it: each submission's own event stream is the history,
+# and the old rows stay, read-only, for consumers that still read them (see ``old_history``).
+@pghistory.track(*old_history.TRACKERS, meta=old_history.event_model_meta())
 class Submission(models.Model):
     class Status(models.IntegerChoices):
         NEW = 1, _("New Submission")
@@ -608,10 +607,8 @@ class _SeparatedSubmissionManagerBase(models.Manager):
 SeparatedSubmissionManager = _SeparatedSubmissionManagerBase.from_queryset(SeparatedSubmissionQuerySet)
 
 
-# Deletes tracked for the same reason as ``Submission`` above, and it matters more here:
-# these rows are removed on paths a user never sees — the orphan reconcile inside
-# ``from_submission``, and the cascade from deleting a canonical submission.
-@pghistory.track(pghistory.InsertEvent(), pghistory.UpdateEvent(), pghistory.DeleteEvent())
+# The old history, as for ``Submission`` above: kept, read-only, written by nothing from 8.0.
+@pghistory.track(*old_history.TRACKERS, meta=old_history.event_model_meta())
 class SeparatedSubmission(models.Model):
     """
     This represents a Submission broken down into the main
