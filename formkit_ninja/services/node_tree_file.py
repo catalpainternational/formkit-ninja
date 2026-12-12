@@ -93,12 +93,14 @@ def load_node_tree(data: dict[str, Any]) -> int:
     """Write an exported tree into the database and return how many nodes it holds.
 
     Each node is inserted, or updated in place if its id exists and the file changes it; a node
-    the file leaves as it is is not written, so devices are not sent it again and a protected
-    node can be loaded over. On an update the columns in ``LEFT_OUT`` keep their current values.
+    the file leaves as it is is not written, so devices are not sent it again and an unchanged
+    protected node does not stop the load (a changed one does: the database refuses it). On an update the columns in ``LEFT_OUT`` keep their current values.
     Each node in the file gets exactly the children the file lists, in its order; a node not
     listed under ``children`` has none. No node is deleted.
 
-    The file must come from the same formkit-ninja version as the database: a column the file
+    Rows are written the way ``loaddata`` writes them, without ``FormKitSchemaNode.save()`` and
+    its checks, so the file must be an export, not hand-edited. It must also come from the same
+    formkit-ninja version as the database: a column the file
     lacks is reset to its default, and one the model lacks is an error.
     """
     nodes = data["nodes"]
