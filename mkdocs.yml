@@ -28,7 +28,8 @@ theme:
 
 nav:
   - Home: index.md
-  - What's new in 7.3: whats_new.md
+  - What's new in 8.0: whats_new.md
+  - What's new in 7.3: whats_new_7_3.md
   - Changelog: changelog.md
   - Architecture:
       - Submission Pipeline: submission_architecture.md

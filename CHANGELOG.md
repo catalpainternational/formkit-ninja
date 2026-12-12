@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The old submission history is no longer written.** Up to 7.3 a database trigger copied every submission and split row into the old history tables (django-pghistory) on every create, change and delete. 8.0 removes those triggers (migration 0069), so saving, splitting and deleting add nothing there. Each save and delete is also recorded as events (since 7.2), and those events are the history; writes that bypass `save()` and `delete()` are recorded nowhere (see below). The old rows stay, readable through the same models, reverse names and admin, and a trigger now refuses any insert, update or delete on those two tables.
+
+### Added
+
+- **Tests can still make an old history row.** `form_submission.old_history.add_old_history_row(obj, label, at=...)` writes the row 7.3's trigger would have, for tests of code that reads the old history.
+- **Generated output schemas can be frozen, like the input schemas.** The generator's `custom_imports` now reach the output schemas too, so a project's `extra_attribs_schema` can add a line such as `model_config = ConfigDict(frozen=True, from_attributes=True)` (with `from pydantic import ConfigDict` in `custom_imports`). The input schemas already worked this way through `extra_attribs_basemodel`. A project that sets `custom_imports` sees those import lines appear in its regenerated output schemas.
+- **Asking for the old history is a start-up error.** Setting `FORMKIT_NINJA_PGHISTORY_RECORDING` on fails the system check `formkit_ninja.E001`, which says to stay on 7.3 to keep recording.
+
+### Note for upgraders
+
+- **An application that records no events has no history at all on 8.0.** If `FORMKIT_NINJA_SUBMISSION_EVENT_SINK` names `NullSink`, nothing records saves, edits or deletes once the old history stops, and the system check warns (`formkit_ninja.W001`). Point the setting at `TableSink` or your own event log before taking 8.0.
+- **Readers of the old history stop at the upgrade.** Anything that reads `formkit_ninja_submissionevent` or `formkit_ninja_separatedsubmissionevent` sees every row up to the upgrade and none after; move it to the events (the `SubmissionEventRecord` table or your sink's log, read with `fold_versions` or `answer_history`). To keep recording, stay on 7.3.
+- **Bulk writes are no longer recorded anywhere.** The old trigger saw every row write; the events see only `save()` and `delete()`. A queryset `.update()`, `bulk_create`, `bulk_update`, raw SQL, or an owner cleared when a user is deleted leaves no record from 8.0. For a submission that still exists the application can call `record_reset` after the write; nothing can do that for a split row, or for a row deleted by raw SQL.
+- **Erasing old rows on purpose** (a person's history, say) runs inside `pgtrigger.ignore("formkit_ninja.SubmissionEvent:old_history_is_read_only")`, and `formkit_ninja.SeparatedSubmissionEvent:old_history_is_read_only` for the split rows.
+- **Tests that saved to make old history now make it.** Replace the save with `add_old_history_row`; a test that writes those tables directly needs it too, because they now refuse writes.
+- **Going in a later major release** (pending deprecation, with `OldHistoryPendingDeprecationWarning` where a warning is possible): the two old history tables, their models and admin pages, `add_old_history_row`, and the `FORMKIT_NINJA_PGHISTORY_RECORDING` setting and its check. The form schema's own history (`FormKitSchemaNode`) is unchanged. See `docs/whats_new.md`.
+
 ## [7.3.0] - 2026-11-25
 
 ### Added

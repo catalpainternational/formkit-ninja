@@ -53,6 +53,10 @@ exact-minor pin if you do.
   `normalise`, `get_normaliser`, `rules_version`, the `FORMKIT_NINJA_SUBMISSION_NORMALISER` setting;
   `form_submission.sent` — `sent_event`, `SUBMISSION_SENT`, `SENT_EVENT_FORMAT`. Provisional until
   a consumer has used them, like `schema_emit`.
+- `form_submission.old_history` — `add_old_history_row`, `OldHistoryPendingDeprecationWarning`, the
+  `FORMKIT_NINJA_PGHISTORY_RECORDING` setting and its check `formkit_ninja.E001` — and the old history
+  tables' models (`Submission.pgh_event_model`, `SeparatedSubmission.pgh_event_model`), read-only from
+  8.0. Pending deprecation: they go when the tables are dropped (see [What's new in 8.0](whats_new.md)).
 - `form_submission.ordering` — `plan_ranks`, `document_position`, `document_order_key`.
 - `form_submission.ranking` — `harvest_ranks`, `apply_ranks`. `apply_ranks` is deliberately
   not wired up yet; it ships ahead of the migration that starts writing `$rank`.
