@@ -232,3 +232,33 @@ def test_a_project_can_write_its_own_line_for_one_field(tmp_path: Path) -> None:
     assert str(row.uuid) == "6f1c1d1e-0000-4000-8000-000000000001"
     with pytest.raises(ValueError):
         people.model_validate({"who": "Ana"})
+
+
+class FrozenAnswers(NodePath):
+    """A project that wants every generated answer model frozen, input and output alike."""
+
+    @property
+    def extra_attribs_basemodel(self) -> list[str]:
+        return ["model_config = ConfigDict(frozen=True)"]
+
+    @property
+    def extra_attribs_schema(self) -> list[str]:
+        return ["model_config = ConfigDict(frozen=True, from_attributes=True)"]
+
+
+def test_a_project_can_freeze_the_input_and_output_schemas(tmp_path: Path) -> None:
+    """``custom_imports`` reach both schema files, so a ``model_config`` line can name ``ConfigDict``.
+
+    Mutation (2026-12-12): drop the ``custom_imports`` loop from ``schemas.py.jinja2`` — the output
+    schemas fail to load with ``NameError: ConfigDict``.
+    """
+    form = [{"$formkit": "group", "name": "visit", "children": [{"$formkit": "text", "name": "name"}]}]
+    out = generate(tmp_path, form, FrozenAnswers, custom_imports=["from pydantic import ConfigDict"])
+
+    given = load(out / "schemas_in" / "visit.py").VisitSchema.model_validate({"name": "Ana"})
+    shown = load(out / "schemas" / "visit.py").VisitSchema.model_validate(SimpleNamespace(name="Ana"))
+
+    for answers in (given, shown):
+        assert answers.name == "Ana"
+        with pytest.raises(ValueError, match="frozen"):
+            answers.name = "Maria"

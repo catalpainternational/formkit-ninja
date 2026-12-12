@@ -8,7 +8,7 @@ values match what is stored is not re-saved.
 
 These tests pin, at row granularity:
 
-* no ``post_save`` (and no new pghistory audit event) for unchanged rows;
+* no ``post_save`` (and no ``UPDATE`` of a derived row) for unchanged rows;
 * only the rows that actually moved are re-touched — for scalar edits, repeater
   edits, nested-repeater edits, status changes, and re-ordering;
 * the JSON normalisation that prevents false "changed" verdicts (key order,
@@ -26,7 +26,9 @@ from contextlib import contextmanager
 from decimal import Decimal
 
 import pytest
+from django.db import connection
 from django.db.models.signals import post_save
+from django.test.utils import CaptureQueriesContext
 
 from formkit_ninja.form_submission.models import SeparatedSubmission, Submission
 
@@ -49,9 +51,18 @@ def capture_post_save():
         post_save.disconnect(_receiver, sender=SeparatedSubmission)
 
 
-def _event_count() -> int:
-    """Number of pghistory audit rows for SeparatedSubmission."""
-    return SeparatedSubmission.pgh_event_model.objects.count()  # type: ignore[attr-defined]
+@contextmanager
+def capture_row_updates():
+    """Collect every ``UPDATE`` of the derived-row table run inside the block.
+
+    Up to 7.x the old history's trigger made each such write visible as a new audit row; from 8.0
+    nothing records it there, so the statements themselves are counted.
+    """
+    table = SeparatedSubmission._meta.db_table
+    updates: list[str] = []
+    with CaptureQueriesContext(connection) as ctx:
+        yield updates
+    updates.extend(q["sql"] for q in ctx.captured_queries if q["sql"].startswith(f'UPDATE "{table}"'))
 
 
 def _changed(results) -> dict:
@@ -111,13 +122,11 @@ def nested_submission():
 class TestUnchangedResave:
     def test_no_post_save_and_no_audit_event(self, repeater_submission):
         sub, _r0, _r1 = repeater_submission
-        events_before = _event_count()
-
-        with capture_post_save() as seen:
+        with capture_post_save() as seen, capture_row_updates() as updates:
             results = SeparatedSubmission.objects.from_submission(sub)
 
         assert seen == [], "no SeparatedSubmission should be re-saved for an unchanged submission"
-        assert _event_count() == events_before, "no pghistory audit event for a no-op save"
+        assert updates == [], "no derived row is written by a no-op save"
         assert all(c is False for c in _changed(results).values())
         assert all(cr is False for cr in _created(results).values())
 
@@ -412,15 +421,12 @@ class TestSelfHeal:
     def test_force_retouches_every_row_when_unchanged(self, repeater_submission):
         """force=True restores the old unconditional re-touch (downstream self-heal)."""
         sub, r0, r1 = repeater_submission
-        events_before = _event_count()
-
         with capture_post_save() as seen:
             results = SeparatedSubmission.objects.from_submission(sub, force=True)
 
         assert set(seen) == {str(sub.pk), str(r0), str(r1)}
         # Real content did not move even though we forced the writes.
         assert all(c is False for c in _changed(results).values())
-        assert _event_count() >= events_before  # forced writes may emit audit events
 
     def test_force_does_not_delete_valid_rows(self, repeater_submission):
         sub, r0, r1 = repeater_submission

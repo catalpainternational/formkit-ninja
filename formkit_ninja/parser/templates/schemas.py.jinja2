@@ -10,6 +10,10 @@ from decimal import Decimal
 from uuid import UUID
 
 from ninja import Schema
+{# The generator's custom_imports, so a project's extra_attribs_schema lines (a model_config, say) can name what they need. #}
+{% for line in custom_imports | unique %}
+{{ line }}
+{% endfor %}
 
 
 {% for nodepath in nodepaths %}
