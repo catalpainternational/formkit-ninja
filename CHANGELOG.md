@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **One form's design can be kept as a file.** `manage.py export_node_tree <top node id>` writes the form's whole node tree as sorted JSON, leaving out timestamps, who saved and the change counter, so exporting an unchanged form gives the same file. `manage.py load_node_tree <file>` puts a file back: each node by its id, each group's children in the file's order, and no node deleted. A node the file does not change is not written, so devices are not sent it again. The same in code: `formkit_ninja.services.node_tree_file`.
+
+### Deprecated
+
+- **`import_forms` without `--delete-everything`.** It deletes every node, option and schema before loading the bundled samples. It still does, but now warns unless given `--delete-everything`; a later major release will refuse to run without the flag.
+
 ## [7.3.0] - 2026-11-25
 
 ### Added
