@@ -1261,13 +1261,14 @@ class SchemaDescription(models.Model):
 
 class SchemaVersion(models.Model):
     """
-    One version of one form, minted by a migration (#108, Shared ADR-0006).
+    One version of one form, minted by a migration or a design save (#108, Shared ADR-0006).
 
     A form's version counts 1, 2, 3 and says which reading of the form an
     answer was given against. A form with no row here is at version 1; each
     row is the next number, written by :class:`~formkit_ninja.schema_version.MintSchemaVersion`
-    in the migration that changed what the form's answers mean. Nothing else
-    writes here: the admin is read-only and there is no API.
+    in a migration or by :func:`~formkit_ninja.schema_version.mint_schema_version` when an
+    application saves a form's design. ``migration`` says which: a migration's name, or
+    ``"<reason> (by <who>)"``. Nothing else writes here: the admin is read-only and there is no API.
 
     ``form_type`` is the exact string on ``Submission.form_type`` and on
     content events, not the stream slug: two forms can share a schema stream

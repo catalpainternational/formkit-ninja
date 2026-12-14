@@ -226,9 +226,10 @@ class SchemaChange:
 
 @dataclass(frozen=True)
 class SchemaVersionMinted:
-    """A form moved to its next version: a migration changed what its answers mean.
+    """A form moved to its next version, minted by a migration or by a saved change to its design.
 
-    ``minted_at`` is when the migration ran, as ISO-8601 — not when this event
+    ``migration`` says which (a migration's name, or ``"<reason> (by <who>)"``). ``minted_at`` is
+    when it was minted, as ISO-8601 — not when this event
     was appended, which may be later. An answer recorded without a version is
     read against the version in force at its time, so a store that keeps its
     own event time should take it from here.
