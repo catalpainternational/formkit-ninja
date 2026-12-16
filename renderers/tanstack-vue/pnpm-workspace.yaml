@@ -2,3 +2,10 @@
 # vue-demi's only picks Vue 2 or 3 at install time, and its default is already Vue 3.
 allowBuilds:
   vue-demi: false
+# js-beautify (via @vue/test-utils, tests only) still asks for glob 13, and the
+# editorconfig 3 it asks for wants minimatch 10; the security fixes are in glob
+# 14.0.6 and minimatch 11.0.8. Drop the glob override once js-beautify accepts
+# glob 14, and the minimatch one once it accepts editorconfig 4.
+overrides:
+  js-beautify>glob: ^14.0.6
+  editorconfig>minimatch: ^11.0.10
