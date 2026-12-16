@@ -18,6 +18,7 @@ nav = [
     { "Submission Pipeline" = "submission_architecture.md" },
     { "Code Generation" = "code_generation.md" },
     { "Database Config" = "database_code_generation.md" },
+    { "Renderer-neutral forms (research)" = "research/renderer-neutral-forms.md" },
   ] },
   { "Features" = [
     { "Feature Matrix" = "feature_matrix.md" },
