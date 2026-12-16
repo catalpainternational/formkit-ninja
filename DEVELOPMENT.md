@@ -4,7 +4,7 @@ This guide describes how to recreate the development environment with real data 
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.13+
 - `uv` (for package management)
 - Docker or Podman (for the database)
 

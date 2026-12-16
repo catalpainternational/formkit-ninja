@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Python 3.13 or later is now required.** The supported range moves from 3.10–3.14 to 3.13–3.14, to match the oldest Python in use by applications that run formkit-ninja. Applications on Python 3.10, 3.11 or 3.12 should stay on 7.4.x. CI now tests on 3.13, and the development tools are locked for 3.13 and later only, which also clears the security alerts on the old file-locking library that was kept for Python 3.10.
+
 ### Added
 
 - **A form can be read back as structured data, for a form renderer other than FormKit (#124).** `GET schema/by-uuid/{id}/structured` and `GET schema/by-label/{label}/structured` serve the form's node tree with each node's five structured fields as data and its own props with nothing compiled from those fields. Each node also lists, under `literals`, the concerns where an old FormKit string in its props still decides what FormKit shows, so a renderer can tell which nodes the structured fields do not yet fully describe. The existing read endpoints are unchanged. In code: `formkit_ninja.structured_schema.structured_form`, and `get_node_values(compile_structured=False)`.
