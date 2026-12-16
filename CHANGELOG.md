@@ -1023,8 +1023,12 @@ line as **2.5.4**, which ships it as a patch — the entry below says why.
   behind the row only when it held a slot in a group it has left; the third by
   `IS NOT DISTINCT FROM` throughout, in the insert trigger too. Migration
   `0048` regenerates both triggers for `FormComponents`, `NodeChildren` and
-  `Option`. No data migration: a production restore measured zero NULL and zero
-  duplicate orders in all three tables. Fixes #55.
+  `Option`. No data migration, so duplicates that already exist are not
+  repaired. (Corrected: this entry first said a production restore measured
+  zero NULL and zero duplicate orders in all three tables, but no recorded
+  count covers the ungrouped rows. A consumer's restore later found 16
+  duplicated rows among ungrouped options; an option with no group belongs to
+  no field, so no form shows them (see #60).) Fixes #55.
 
 ## [2.6.0] - 2026-08-04
 
