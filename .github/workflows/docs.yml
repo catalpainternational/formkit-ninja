@@ -16,7 +16,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.0.0
         with:
           enable-cache: true
-      # Zensical needs Python 3.11+. --clean skips its page cache, which can serve a stale page.
+      # --clean skips its page cache, which can serve a stale page.
       - run: uv run --frozen --only-group docs --python 3.13 zensical build --clean
       # GitHub Pages serves the gh-pages branch; ghp-import is what `mkdocs gh-deploy` used to push it.
       - run: uvx ghp-import==2.1.0 --no-jekyll --push --force --branch gh-pages site
