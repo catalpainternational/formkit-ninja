@@ -226,3 +226,6 @@ all. A renderer that is not FormKit reads the same form from
 - An option source is a reference. The renderer resolves the options from its own feed.
 - A text key is an identifier for a string. The renderer resolves it from its own catalogs.
 - A calculation names a helper. A renderer that does not provide that helper cannot compute the total.
+
+A pilot renderer built on these rules, for TanStack Form (Vue), is in `renderers/tanstack-vue` in
+this repository. Its README lists what it draws and what it refuses.

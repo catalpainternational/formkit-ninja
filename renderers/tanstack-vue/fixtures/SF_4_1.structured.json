@@ -1,0 +1,226 @@
+{
+  "key": "6d1c4a4e-0f41-4e43-9d1a-5f4f2b0c4141",
+  "label": "SF_4_1",
+  "nodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "key": "cb504138-8a73-4146-a20d-6336272168c3",
+              "literals": [],
+              "props": {
+                "$formkit": "datepicker",
+                "_currentDate": "$getCurrentDate",
+                "calendarIcon": "calendar",
+                "django_field_type": "DateField",
+                "format": "DD/MM/YYYY",
+                "id": "date",
+                "key": "date",
+                "name": "date",
+                "nextIcon": "angleRight",
+                "prevIcon": "angleLeft",
+                "pydantic_field_type": "date",
+                "sectionsSchema": {
+                  "day": {
+                    "children": [
+                      "$day.getDate()",
+                      {
+                        "children": [
+                          {
+                            "children": [
+                              {
+                                "$el": "div",
+                                "attrs": {
+                                  "class": "formkit-day-highlight"
+                                },
+                                "if": "$attrs._currentDate().year === $day.getFullYear()"
+                              }
+                            ],
+                            "if": "$attrs._currentDate().month === $day.getMonth()"
+                          }
+                        ],
+                        "if": "$attrs._currentDate().day === $day.getDate()"
+                      }
+                    ]
+                  }
+                },
+                "validation": "required",
+                "valueFormat": "YYYY-MM-DD"
+              },
+              "text_keys": {
+                "label": {
+                  "key": "Date"
+                }
+              }
+            },
+            {
+              "children": [],
+              "key": "8f894d55-915a-4def-8b43-8c713d982481",
+              "literals": [],
+              "option_source": {
+                "ancestors": [],
+                "kind": "locations"
+              },
+              "props": {
+                "$formkit": "select",
+                "django_field_type": "TextField",
+                "id": "district",
+                "key": "district",
+                "name": "district",
+                "pydantic_field_type": "str",
+                "validation": "required"
+              },
+              "text_keys": {
+                "label": {
+                  "key": "Municipality"
+                }
+              }
+            },
+            {
+              "children": [],
+              "key": "1c479656-151c-49ec-ac06-29f9c04b4859",
+              "literals": [],
+              "option_source": {
+                "ancestors": [
+                  {
+                    "field": "district",
+                    "per_index": false
+                  }
+                ],
+                "kind": "locations"
+              },
+              "props": {
+                "$formkit": "select",
+                "django_field_type": "TextField",
+                "id": "administrative_post",
+                "key": "administrative_post",
+                "name": "administrative_post",
+                "pydantic_field_type": "str",
+                "validation": "required"
+              },
+              "text_keys": {
+                "label": {
+                  "key": "Administrative Post"
+                }
+              },
+              "visible_when": [
+                {
+                  "field": "district",
+                  "operator": "answered"
+                }
+              ]
+            },
+            {
+              "children": [],
+              "key": "eb5fc0ee-6edf-4866-a266-778d4420c308",
+              "literals": [],
+              "option_source": {
+                "ancestors": [
+                  {
+                    "field": "district",
+                    "per_index": false
+                  },
+                  {
+                    "field": "administrative_post",
+                    "per_index": false
+                  }
+                ],
+                "kind": "locations"
+              },
+              "props": {
+                "$formkit": "select",
+                "django_field_type": "TextField",
+                "id": "suco",
+                "key": "suco",
+                "name": "suco",
+                "pydantic_field_type": "str",
+                "validation": "required"
+              },
+              "text_keys": {
+                "label": {
+                  "key": "Suco"
+                }
+              },
+              "visible_when": [
+                {
+                  "field": "administrative_post",
+                  "operator": "answered"
+                }
+              ]
+            },
+            {
+              "children": [],
+              "key": "a7e37268-d2eb-4197-a7e0-7a75af7aec43",
+              "literals": [],
+              "option_source": {
+                "arg": "current",
+                "kind": "ida",
+                "set": "cycle"
+              },
+              "props": {
+                "$formkit": "select",
+                "django_field_type": "TextField",
+                "id": "activity",
+                "key": "activity",
+                "name": "activity",
+                "pydantic_field_type": "str",
+                "validation": "required"
+              },
+              "text_keys": {
+                "label": {
+                  "key": "Activity name"
+                },
+                "placeholder": {
+                  "key": "Please select"
+                }
+              }
+            },
+            {
+              "children": [],
+              "key": "82dbff1e-4ce4-4b58-8336-1f41e43ee420",
+              "literals": [],
+              "option_source": {
+                "kind": "ida",
+                "set": "meetingobjective"
+              },
+              "props": {
+                "$formkit": "dropdown",
+                "django_field_type": "TextField",
+                "key": "meeting_objective",
+                "name": "meeting_objective",
+                "pydantic_field_type": "str",
+                "selectIcon": "angleDown",
+                "validation": "required"
+              },
+              "text_keys": {
+                "label": {
+                  "key": "Meeting objective"
+                }
+              }
+            }
+          ],
+          "key": "a597d968-6fa0-4e77-82c5-94380e7236dc",
+          "literals": [],
+          "props": {
+            "$formkit": "group",
+            "django_field_type": "OneToOneField",
+            "icon": "las la-info-circle",
+            "id": "meetinginformation",
+            "pydantic_field_type": "MeetinginformationSchema",
+            "title": "Meeting information"
+          }
+        }
+      ],
+      "key": "988dec37-c9fc-4053-bae7-d472a97ba72c",
+      "literals": [],
+      "props": {
+        "$formkit": "group",
+        "django_field_type": "OneToOneField",
+        "name": "SF_4_1",
+        "pydantic_field_type": "Sf_4_1Schema"
+      }
+    }
+  ]
+}

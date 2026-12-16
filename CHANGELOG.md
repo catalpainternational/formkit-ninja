@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A form can be read back as structured data, for a form renderer other than FormKit (#124).** `GET schema/by-uuid/{id}/structured` and `GET schema/by-label/{label}/structured` serve the form's node tree with each node's five structured fields as data and its own props with nothing compiled from those fields. Each node also lists, under `literals`, the concerns where an old FormKit string in its props still decides what FormKit shows, so a renderer can tell which nodes the structured fields do not yet fully describe. The existing read endpoints are unchanged. In code: `formkit_ninja.structured_schema.structured_form`, and `get_node_values(compile_structured=False)`.
+- **A first form renderer other than FormKit, as a pilot (#124).** `renderers/tanstack-vue` draws a form from its structured read with TanStack Form (Vue): text, number, date, select, dropdown, radio and checkbox fields, show/hide conditions, option lists from the application, text from the application's translations, and required fields. It refuses to draw a form that uses anything it does not handle yet (repeaters, date limits, calculations, validation rules other than required, and the other cases its README lists), and says why. It is tested against SF_4_1 restated with its two conditions as data, which gives FormKit the same fields as the stored form does. It is not published to npm.
 
 ## [7.4.0] - 2026-12-14
 

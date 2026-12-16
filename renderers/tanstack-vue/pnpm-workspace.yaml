@@ -1,0 +1,4 @@
+# pnpm 11+ refuses to install while a dependency's build script is unreviewed.
+# vue-demi's only picks Vue 2 or 3 at install time, and its default is already Vue 3.
+allowBuilds:
+  vue-demi: false

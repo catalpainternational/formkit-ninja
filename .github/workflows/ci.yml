@@ -210,3 +210,34 @@ jobs:
           POSTGRES_PORT: 5432
         run: |
           uv run --no-sync pytest --cov-fail-under=80
+
+  renderer:
+    name: TanStack Form renderer (pilot)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: renderers/tanstack-vue
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: renderers/tanstack-vue/package.json
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: renderers/tanstack-vue/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
