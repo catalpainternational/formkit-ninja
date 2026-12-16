@@ -14,7 +14,7 @@ structured fields do not fully describe yet.
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -22,8 +22,8 @@ from pydantic import BaseModel, Field
 from formkit_ninja import calculations, conditions, models, option_sources
 from formkit_ninja import text_keys as text_keys_module
 from formkit_ninja.date_constraints import DateConstraints
-
-Concern = Literal["visible_when", "option_source", "text_keys", "date_constraints", "calculation"]
+from formkit_ninja.form_read import Form
+from formkit_ninja.node_output import Concern
 
 
 class StructuredNode(BaseModel):
@@ -38,8 +38,9 @@ class StructuredNode(BaseModel):
     text_keys: text_keys_module.NodeTextKeys | None = None
     date_constraints: DateConstraints | None = None
     calculation: calculations.Calculation | None = None
-    #: Concerns that have a structured field *and* a literal in ``props`` that
-    #: FormKit shows instead of it. Empty when the fields describe the node fully.
+    #: Concerns that have a structured field that FormKit does not follow, because a literal in
+    #: ``props`` (or, for options, the node's option group) decides that prop instead. Empty when
+    #: the fields describe the node fully.
     literals: list[Concern] = Field(default_factory=list)
     children: list[StructuredNode] = Field(default_factory=list)
 
@@ -50,29 +51,25 @@ class StructuredForm(BaseModel):
     nodes: list[StructuredNode]
 
 
-CONCERNS: tuple[Concern, ...] = ("visible_when", "option_source", "text_keys", "date_constraints", "calculation")
-
-
 def structured_node(node: models.FormKitSchemaNode) -> StructuredNode:
-    held: list[str] = []
-    # The same pass that builds the FormKit output decides what a literal holds, so the two cannot drift.
-    values = node.get_node_values(recursive=False, compile_structured=False, drop_empty=False, held_by_literal=held)
+    # The same decision that builds the FormKit output (node_output) gives the props and literals.
+    out = node.output()
     children = [structured_node(child) for child in node.children.order_by("nodechildren__order")]
-    if isinstance(values, str):
-        return StructuredNode(key=node.id, text=values, children=children)
+    if isinstance(out, str):
+        # A node with neither props nor text is served as empty props, as before.
+        return StructuredNode(key=node.id, text=out, children=children) if out else StructuredNode(key=node.id, children=children)
     return StructuredNode(
         key=node.id,
-        props=values,
+        props=out.props,
         visible_when=node.visible_when,
         option_source=node.option_source,
         text_keys=node.text_keys,
         date_constraints=node.date_constraints,
         calculation=node.calculation,
-        literals=[concern for concern in CONCERNS if concern in held],
+        literals=out.literals,
         children=children,
     )
 
 
-def structured_form(schema: models.FormKitSchema) -> StructuredForm:
-    nodes = schema.nodes.order_by("formcomponents__order")
-    return StructuredForm(key=schema.id, label=schema.label, nodes=[structured_node(n) for n in nodes])
+def structured_form(form: Form) -> StructuredForm:
+    return StructuredForm(key=form.key, label=form.label, nodes=[structured_node(n) for n in form.nodes])
