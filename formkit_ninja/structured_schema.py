@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 from formkit_ninja import calculations, conditions, models, option_sources
 from formkit_ninja import text_keys as text_keys_module
 from formkit_ninja.date_constraints import DateConstraints
-from formkit_ninja.form_read import Form
+from formkit_ninja.form_read import Form, load
 from formkit_ninja.node_output import Concern
 
 
@@ -51,10 +51,12 @@ class StructuredForm(BaseModel):
     nodes: list[StructuredNode]
 
 
-def structured_node(node: models.FormKitSchemaNode) -> StructuredNode:
+def structured_node(node: models.FormKitSchemaNode, form: Form | None = None) -> StructuredNode:
+    """One node and everything under it, from ``form`` if it is already loaded."""
+    form = form or load(node.id, node.label, [node])
     # The same decision that builds the FormKit output (node_output) gives the props and literals.
-    out = node.output()
-    children = [structured_node(child) for child in node.children.order_by("nodechildren__order")]
+    out = node.output(options_by_group=form.options_by_group)
+    children = [structured_node(child, form) for child in form.children.get(node.id, [])]
     if isinstance(out, str):
         # A node with neither props nor text is served as empty props, as before.
         return StructuredNode(key=node.id, text=out, children=children) if out else StructuredNode(key=node.id, children=children)
@@ -72,4 +74,4 @@ def structured_node(node: models.FormKitSchemaNode) -> StructuredNode:
 
 
 def structured_form(form: Form) -> StructuredForm:
-    return StructuredForm(key=form.key, label=form.label, nodes=[structured_node(n) for n in form.nodes])
+    return StructuredForm(key=form.key, label=form.label, nodes=[structured_node(n, form) for n in form.nodes])

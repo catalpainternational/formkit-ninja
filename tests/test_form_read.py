@@ -15,7 +15,7 @@ from django.urls import reverse
 from formkit_ninja import form_read, models
 from formkit_ninja.models import FormComponents, NodeChildren
 from formkit_ninja.node_output import StructuredFields, node_output
-from formkit_ninja.structured_schema import structured_node
+from formkit_ninja.structured_schema import structured_form, structured_node
 
 OPTION_SOURCE = {"kind": "ida", "set": "cycle"}
 
@@ -177,3 +177,62 @@ class TestEdges:
         keys = {"label": {"key": "A"}, "placeholder": {"key": "B"}}
         out = node_output({"label": "x", "placeholder": "y"}, fields=StructuredFields(text_keys=keys))
         assert out.literals == ["text_keys"]
+
+
+def _wide_form(fields: int) -> models.FormKitSchemaNode:
+    """A top group, a section, and ``fields`` selects, each with its own option group."""
+    top = _node(label=f"WIDE_{fields}", node={"$formkit": "group", "name": f"WIDE_{fields}"})
+    section = _node(node={"$formkit": "group", "id": "section"})
+    NodeChildren.objects.create(parent=top, child=section, order=1)
+    for i in range(fields):
+        group = models.OptionGroup.objects.create(group=f"g{fields}_{i}")
+        models.Option.objects.create(group=group, value=f"v{i}")
+        field_node = _node(node={"$formkit": "select", "name": f"f{i}"}, option_group=group)
+        NodeChildren.objects.create(parent=section, child=field_node, order=i)
+    NodeChildren.objects.create(parent=section, child=_node(node_type="text", text_content="Thanks"), order=fields)
+    return top
+
+
+def _naive(node: models.FormKitSchemaNode):
+    """The form one node at a time, as the read worked before it loaded the tree."""
+    values = node.get_node_values(recursive=False)
+    children = [_naive(c) for c in node.children.order_by("nodechildren__order")]
+    return {**values, "children": children} if children and isinstance(values, dict) else values
+
+
+@pytest.mark.django_db
+class TestLoadingTheTree:
+    def _queries(self, top) -> int:
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as ctx:
+            form = form_read.find_form(str(top.id))
+            form_read.formkit_nodes(form)
+            structured_form(form)
+        return len(ctx.captured_queries)
+
+    def test_the_query_count_does_not_grow_with_the_form(self, db):
+        small, large = self._queries(_wide_form(3)), self._queries(_wide_form(30))
+        assert small == large
+        assert large <= 8
+
+    def test_the_loaded_read_matches_reading_node_by_node(self, tree):
+        nested = _node(node={"$formkit": "group", "name": "inner"})
+        NodeChildren.objects.create(parent=tree, child=nested, order=2)
+        NodeChildren.objects.create(parent=nested, child=_node(node={"$formkit": "text", "name": "deep"}), order=1)
+        for top in (tree, _wide_form(4)):
+            assert form_read.formkit_nodes(form_read.find_form(str(top.id))) == [_naive(top)]
+
+    def test_a_tree_read_without_options_leaves_out_the_top_nodes_own(self, tree):
+        (section,) = tree.children.all()
+        colour = section.children.get(node__name="colour")
+        assert "options" not in colour.get_node_values(recursive=True, options=False)
+        assert colour.get_node_values(recursive=True)["options"][0]["value"] == "red"
+
+    def test_loading_a_tree_with_a_loop_ends(self, tree):
+        # Nothing stops a link that loops back; the load must still stop (the walk then fails, as it always did).
+        (section,) = tree.children.all()
+        NodeChildren.objects.create(parent=section, child=tree, order=99)
+        form = form_read.load(tree.id, tree.label, [tree])
+        assert [c.id for c in form.children[section.id]][-1] == tree.id

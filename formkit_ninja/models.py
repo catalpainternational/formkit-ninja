@@ -849,10 +849,13 @@ class FormKitSchemaNode(UuidIdModel):
             for option in options
         ]
 
-    def output(self, options: bool = True) -> node_output.NodeOutput | str:
+    def output(self, options: bool = True, options_by_group: dict[str, list[dict]] | None = None) -> node_output.NodeOutput | str:
         """
         This node, without its children, as FormKit gets it and as the structured read serves it
         (``node_output.node_output``). A text node is its text.
+
+        ``options_by_group``, if given, holds every option group's options already loaded (by group
+        id), so reading the node's options costs no query.
         """
         if not self.node:
             return self.text_content or ""
@@ -910,7 +913,12 @@ class FormKitSchemaNode(UuidIdModel):
             values["list_filter"] = self.list_filter
 
         values.pop("additional_props", None)
-        literal_options = bool(self.node.get("options"))
+        group_options = None
+        if options and not self.node.get("options"):
+            if options_by_group is None:
+                group_options = self.group_options()
+            elif self.option_group_id is not None:
+                group_options = options_by_group.get(self.option_group_id)
         return node_output.node_output(
             values,
             fields=node_output.StructuredFields(
@@ -921,7 +929,7 @@ class FormKitSchemaNode(UuidIdModel):
                 calculation=self.calculation,
             ),
             additional_props=self.additional_props or None,
-            group_options=self.group_options() if options and not literal_options else None,
+            group_options=group_options,
             node_type=self.node_type,
             options=options,
         )
@@ -930,20 +938,18 @@ class FormKitSchemaNode(UuidIdModel):
         """
         Reify a 'dict' instance suitable for creating
         a FormKit Schema node from: the node's props with its structured fields (#124) compiled
-        in, props whose value is ``""`` left out, and with ``recursive`` its children.
+        in, props whose value is ``""`` left out, and with ``recursive`` its children, loaded
+        through ``form_read`` (one query per level of the tree, not several per node).
         """
+        from formkit_ninja import form_read
+
+        if recursive:
+            return form_read.formkit_node(form_read.load(self.id, self.label, [self]), self, options=options)
         if not self.node:
             return self.text_content or {}
         out = self.output(options=options)
         assert not isinstance(out, str)
-        values = dict(out.formkit)
-        if recursive:
-            # Children always get their options, whatever ``options`` says for this node: the admin's
-            # tree preview (``get_node(recursive=True)``, options off) has always shown them.
-            children = [c.get_node_values(recursive=True) for c in self.children.order_by("nodechildren__order")]
-            if children:
-                values = {**values, "children": children}
-        return {k: v for k, v in values.items() if v != ""}
+        return {k: v for k, v in out.formkit.items() if v != ""}
 
     def get_ancestors(self) -> list["FormKitSchemaNode"]:
         """
