@@ -43,6 +43,12 @@ options, conditions on a group or element, options that depend on a repeater
 row, a checkbox's own on and off values, components, any validation rule
 other than `required`, other field types, and two fields with the same name.
 
+## Trying it by hand
+
+`pnpm dev` serves a playground at http://127.0.0.1:5179/: SF_4_1 drawn by the
+renderer, its structured read as editable JSON beside it, the submitted answers,
+and the option-list requests. Its option lists and the Tetum labels are stand-ins.
+
 ## Working on it
 
 With Node 24 and pnpm, run `pnpm install --frozen-lockfile`, then `pnpm typecheck` and `pnpm test`.
@@ -50,8 +56,11 @@ Without Node, in a container:
 
 ```bash
 cd renderers/tanstack-vue
-podman run --rm -v "$PWD":/work:Z -w /work docker.io/library/node:24-slim \
+podman run --rm -v "$PWD":/work:z -w /work docker.io/library/node:24-slim \
   sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm typecheck && pnpm test"
+# the playground needs the port published: add -p 127.0.0.1:5179:5179 and run `pnpm dev`.
+# Use `:z`, not `:Z`: `:Z` gives each container a private label, which locks the
+# others (a running playground, say) out of the folder.
 ```
 
 `fixtures/SF_4_1.structured.json` is written by `tests/test_sf41_pilot.py`

@@ -10,5 +10,5 @@
     "jsx": "preserve",
     "types": ["vitest/globals"]
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "tests/**/*.ts", "vitest.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "tests/**/*.ts", "playground/**/*.ts", "playground/**/*.vue", "vitest.config.ts"]
 }

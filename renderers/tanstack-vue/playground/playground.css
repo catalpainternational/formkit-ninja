@@ -1,0 +1,19 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #1d2433; }
+header { display: flex; gap: 1.5rem; align-items: center; padding: .75rem 1.25rem; background: #0f766e; color: white; flex-wrap: wrap; }
+header h1 { font-size: 1.1rem; margin: 0 auto 0 0; }
+header input { width: 5rem; }
+main { display: grid; grid-template-columns: minmax(22rem, 1fr) minmax(22rem, 1fr); gap: 1.5rem; padding: 1.25rem; }
+h2 { font-size: .95rem; text-transform: uppercase; letter-spacing: .04em; color: #475569; margin: 1.25rem 0 .5rem; }
+pre { background: #f1f5f9; padding: .75rem; border-radius: 6px; font-size: .8rem; overflow: auto; }
+.calls { max-height: 12rem; }
+textarea { width: 100%; height: 75vh; font-family: ui-monospace, monospace; font-size: .78rem; }
+.bad { color: #b91c1c; } .good { color: #15803d; }
+.fn-form { display: grid; gap: .9rem; max-width: 30rem; }
+.fn-group { border: 1px solid #cbd5e1; border-radius: 8px; padding: .75rem 1rem 1rem; display: grid; gap: .9rem; }
+.fn-group legend { font-weight: 600; padding: 0 .4rem; }
+.fn-field label { display: grid; gap: .3rem; }
+.fn-field span { font-weight: 500; }
+.fn-field input, .fn-field select, .fn-field textarea { padding: .4rem .5rem; border: 1px solid #94a3b8; border-radius: 6px; font: inherit; }
+.fn-error { color: #b91c1c; margin: .3rem 0 0; font-size: .85rem; }
+.fn-problems { background: #fef2f2; border: 1px solid #fecaca; padding: .75rem 1rem; border-radius: 8px; }
+.fn-form button { justify-self: start; padding: .5rem 1.2rem; background: #0f766e; color: white; border: 0; border-radius: 6px; font: inherit; cursor: pointer; }

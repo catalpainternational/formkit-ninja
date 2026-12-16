@@ -7,6 +7,7 @@
   "packageManager": "pnpm@12.29.0",
   "main": "src/index.ts",
   "scripts": {
+    "dev": "vite --config playground/vite.config.ts",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit"
   },
