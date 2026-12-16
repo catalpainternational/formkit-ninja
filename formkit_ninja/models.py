@@ -846,10 +846,25 @@ class FormKitSchemaNode(UuidIdModel):
             for option in options
         ]
 
-    def get_node_values(self, recursive: bool = True, options: bool = True) -> str | dict:
+    def get_node_values(
+        self,
+        recursive: bool = True,
+        options: bool = True,
+        compile_structured: bool = True,
+        drop_empty: bool = True,
+        held_by_literal: list[str] | None = None,
+    ) -> str | dict:
         """
         Reify a 'dict' instance suitable for creating
         a FormKit Schema node from
+
+        With ``compile_structured=False`` the five structured fields (#124) are
+        left out of the result, so it holds only the node's own props, literals
+        included. ``formkit_ninja.structured_schema`` serves that alongside the
+        fields themselves. ``drop_empty=False`` keeps props whose value is ``""``.
+
+        ``held_by_literal``, if given, is filled with the name of each structured
+        field whose output a literal prop decides instead, as FormKit would get it.
         """
         # Text element
         if not self.node:
@@ -860,12 +875,16 @@ class FormKitSchemaNode(UuidIdModel):
 
         # Options may come from a string in the node, or
         # may come from an m2m
+        # A truthy literal "options" is what node_options returns first, so it holds an option_source.
+        if held_by_literal is not None and options and self.option_source is not None and self.node.get("options"):
+            held_by_literal.append("option_source")
         if options and self.node_options:
             values["options"] = self.node_options
         elif options and self.option_source is not None:
-            values["options"] = option_sources.to_options_expression(option_sources.validate_option_source(self.option_source))
+            if compile_structured:
+                values["options"] = option_sources.to_options_expression(option_sources.validate_option_source(self.option_source))
         if recursive:
-            children = [c.get_node_values() for c in self.children.order_by("nodechildren__order")]
+            children = [c.get_node_values(compile_structured=compile_structured) for c in self.children.order_by("nodechildren__order")]
             if children:
                 values["children"] = children
         if self.icon:
@@ -926,29 +945,61 @@ class FormKitSchemaNode(UuidIdModel):
         if self.additional_props and len(self.additional_props) > 0:
             values = merge_additional_props_under(values, self.additional_props)
 
-        if self.visible_when and "if" not in values:
-            values["if"] = conditions.to_if_expression(conditions.validate_visible_when(self.visible_when))
-
-        if self.text_keys:
-            keys = text_keys_module.validate_text_keys(self.text_keys)
-            for prop in ("label", "placeholder", "help"):
-                if (key := getattr(keys, prop)) is not None and prop not in values:
-                    values[prop] = text_keys_module.to_gettext_call(key)
-            if keys.messages and "validation-messages" not in values:
-                values["validation-messages"] = {rule: text_keys_module.to_gettext_call(k) for rule, k in keys.messages.items()}
-        if self.date_constraints:
-            for key, prop in to_props(validate_date_constraints(self.date_constraints)).items():
-                values.setdefault(key, prop)
-
-        if self.calculation and "onChange" not in values:
-            values["onChange"] = calculations.to_on_change(calculations.validate_calculation(self.calculation))
+        if compile_structured or held_by_literal is not None:
+            compiled = self._compile_structured(dict(values), held_by_literal)
+            if compile_structured:
+                values = compiled
 
         if self.node_type == "$el" and not values.get("$el"):
             values["$el"] = "span"
         elif self.node_type == "$formkit" and not values.get("$formkit"):
             values["$formkit"] = "text"
 
+        if not drop_empty:
+            return values
         return {k: v for k, v in values.items() if v != ""}
+
+    def _compile_structured(self, values: dict, held_by_literal: list[str] | None = None) -> dict:
+        """
+        Add the FormKit output of each structured field (#124), unless a literal already holds that prop.
+
+        Each field a literal holds, for at least one of its props, is added to ``held_by_literal``.
+        """
+        held: list[str] = []
+        if self.visible_when:
+            if "if" in values:
+                held.append("visible_when")
+            else:
+                values["if"] = conditions.to_if_expression(conditions.validate_visible_when(self.visible_when))
+
+        if self.text_keys:
+            keys = text_keys_module.validate_text_keys(self.text_keys)
+            for prop in ("label", "placeholder", "help"):
+                if (key := getattr(keys, prop)) is not None:
+                    if prop in values:
+                        held.append("text_keys")
+                    else:
+                        values[prop] = text_keys_module.to_gettext_call(key)
+            if keys.messages:
+                if "validation-messages" in values:
+                    held.append("text_keys")
+                else:
+                    values["validation-messages"] = {rule: text_keys_module.to_gettext_call(k) for rule, k in keys.messages.items()}
+        if self.date_constraints:
+            for key, prop in to_props(validate_date_constraints(self.date_constraints)).items():
+                if key in values:
+                    held.append("date_constraints")
+                else:
+                    values[key] = prop
+
+        if self.calculation:
+            if "onChange" in values:
+                held.append("calculation")
+            else:
+                values["onChange"] = calculations.to_on_change(calculations.validate_calculation(self.calculation))
+        if held_by_literal is not None:
+            held_by_literal.extend(dict.fromkeys(held))
+        return values
 
     def get_ancestors(self) -> list["FormKitSchemaNode"]:
         """
