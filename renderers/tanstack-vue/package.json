@@ -1,0 +1,28 @@
+{
+  "name": "@formkit-ninja/tanstack-vue",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Renders a formkit-ninja form from its structured read, with TanStack Form (Vue). Pilot.",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "dependencies": {
+    "@tanstack/vue-form": "1.33.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^27.4.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.4.1"
+  }
+}

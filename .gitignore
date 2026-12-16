@@ -7,3 +7,4 @@ site/
 .cache/
 test-videos/**
 tests/parser/fixtures/generated*/
+node_modules/
