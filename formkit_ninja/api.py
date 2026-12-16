@@ -17,7 +17,7 @@ from django.utils.cache import add_never_cache_headers
 from ninja import Field, ModelSchema, Router, Schema, Status
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from formkit_ninja import calculations, conditions, formkit_schema, models, option_sources
+from formkit_ninja import calculations, conditions, formkit_schema, models, option_sources, structured_schema
 from formkit_ninja import text_keys as text_keys_module
 from formkit_ninja.date_constraints import DateConstraints
 from formkit_ninja.notifications import get_default_notifier
@@ -281,6 +281,22 @@ def get_schema_by_label(request, label: str):
     schema: models.FormKitSchema = get_object_or_404(models.FormKitSchema.objects, label=label)
     model = schema.to_pydantic()
     return model
+
+
+@router.get("schema/by-uuid/{schema_id}/structured", response=structured_schema.StructuredForm, exclude_none=True)
+def get_structured_form(request, schema_id: UUID):
+    """
+    A form as structured data, for a renderer other than FormKit (#124)
+    """
+    return structured_schema.structured_form(get_object_or_404(models.FormKitSchema.objects, id=schema_id))
+
+
+@router.get("schema/by-label/{label}/structured", response=structured_schema.StructuredForm, exclude_none=True)
+def get_structured_form_by_label(request, label: str):
+    """
+    A form as structured data, found by its label
+    """
+    return structured_schema.structured_form(get_object_or_404(models.FormKitSchema.objects, label=label))
 
 
 @router.get(

@@ -95,6 +95,7 @@ module = [
     "formkit_ninja.text_keys",
     "formkit_ninja.date_constraints",
     "formkit_ninja.calculations",
+    "formkit_ninja.structured_schema",
     "formkit_ninja.schema_edits",
 ]
 disallow_untyped_defs = true

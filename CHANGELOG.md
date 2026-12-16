@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **A form can be read back as structured data, for a form renderer other than FormKit (#124).** `GET schema/by-uuid/{id}/structured` and `GET schema/by-label/{label}/structured` serve the form's node tree with each node's five structured fields as data and its own props with nothing compiled from those fields. Each node also lists, under `literals`, the concerns where an old FormKit string in its props still decides what FormKit shows, so a renderer can tell which nodes the structured fields do not yet fully describe. The existing read endpoints are unchanged. In code: `formkit_ninja.structured_schema.structured_form`, and `get_node_values(compile_structured=False)`.
+
 ## [7.4.0] - 2026-12-14
 
 ### Added

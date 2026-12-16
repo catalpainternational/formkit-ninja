@@ -170,6 +170,48 @@ The node is served as:
 The node's own JSON contains none of these strings. Each one is compiled from the stored field on
 output, by the same function named in the sections above.
 
+## Reading a form as structured data
+
+The read endpoints that serve FormKit (`list-nodes`, `node/{id}` and every `schema/…` read not ending in `/structured`)
+serve FormKit output, in which a structured field is already a FormKit string or is not sent at
+all. A renderer that is not FormKit reads the same form from
+`schema/by-uuid/{id}/structured` or `schema/by-label/{label}/structured` instead
+(`formkit_ninja.structured_schema.structured_form` in code):
+
+```json
+{
+  "key": "…",
+  "label": "SF_4_1",
+  "nodes": [
+    {
+      "key": "…",
+      "props": {
+        "$formkit": "datepicker",
+        "name": "end_date",
+        "django_field_type": "DateField",
+        "pydantic_field_type": "date"
+      },
+      "visible_when": [{"field": "has_visit", "operator": "equals", "value": true}],
+      "text_keys": {"label": {"key": "End date", "context": "visits"}},
+      "date_constraints": {"min_field": "start_date"},
+      "literals": [],
+      "children": []
+    }
+  ]
+}
+```
+
+- `props` is the node's own JSON and columns, literals included, with nothing compiled from the
+  five fields and without `children`. An option group's rows are in `props.options`. The
+  code-generation columns, such as `django_field_type`, are there too; a renderer can ignore them.
+- Each of the five fields appears only when it is set.
+- `literals` names each concern whose field is set while a literal in `props` decides what FormKit
+  shows. An empty list means the fields describe the node fully. It is decided by the same step
+  that builds the FormKit output. A literal `""` counts: FormKit then shows nothing for that prop,
+  and `props` keeps the `""`. A concern is listed if a literal holds any one of its props, so a
+  renderer that wants to use the rest compares the field with `props` key by key.
+- A text node has `text` and empty `props`.
+
 ## What a non-FormKit renderer may rely on
 
 - For a node that holds no literal for a concern, the structured field is the complete statement of
