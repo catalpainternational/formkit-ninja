@@ -80,7 +80,8 @@ def test_admin_json_falsy_values_saved():
     assert saved.node.get("min") == 0
     assert saved.node.get("max") == 0
     assert saved.node.get("step") == 0
-    assert saved.node.get("placeholder") == ""
+    # An empty value for a key the node never had is not written (#95).
+    assert "placeholder" not in saved.node
 
 
 def test_admin_multiple_json_fields_saved():

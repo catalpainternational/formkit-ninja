@@ -55,6 +55,7 @@ from formkit_ninja.schema_edits import (
     schema_delete_refusals,
     schema_edit_allowed,
 )
+from formkit_ninja.schema_props import PROMOTED_NODE_KEYS
 from formkit_ninja.utils import short_uuid
 
 logger = logging.getLogger(__name__)
@@ -145,7 +146,10 @@ class JSONMappingMixin:
                             "sectionsSchema": "sections_schema",
                         }
                         attr_name = mapping.get(json_field, json_field)
-                        if hasattr(instance, attr_name):
+                        # Only promoted props live in a column. Other keys can share a name with
+                        # an unrelated model attribute (`id` is the primary key, `label` the
+                        # admin's name for the node), which must not leak into the schema (#95).
+                        if json_field in PROMOTED_NODE_KEYS and hasattr(instance, attr_name):
                             val = getattr(instance, attr_name)
                     f.initial = val
 
@@ -157,12 +161,20 @@ class JSONMappingMixin:
                 continue
 
             val = self.cleaned_data[form_field]  # type: ignore[attr-defined]
+            # A key the node never had, sent back empty, stays absent: an unchanged save must
+            # not change the stored schema (#95).
+            empty = val is None or val == ""
             if "__" in json_field:
                 nested_field_name, nested_key = json_field.split("__", 1)
-                if not isinstance(data.get(nested_field_name), dict):
+                nested = data.get(nested_field_name)
+                if empty and not (isinstance(nested, dict) and nested_key in nested):
+                    continue
+                if not isinstance(nested, dict):
                     data[nested_field_name] = {}
                 data[nested_field_name][nested_key] = val
             else:
+                if empty and json_field not in data:
+                    continue
                 data[json_field] = val
         return data
 
@@ -481,12 +493,6 @@ class SchemaEditPolicyFormMixin(forms.ModelForm):
             if isinstance(self, JSONMappingMixin):
                 self.save_json_fields(preview)
             preview.sync_promoted_props()
-            # An empty html id field is pre-filled with the node's own pk (the attribute
-            # fallback in JSONMappingMixin._populate_form_fields), so the first admin save of a
-            # node without one writes it. That is the form's doing, not the editor's.
-            stored_node = stored.node if isinstance(stored.node, dict) else {}
-            if isinstance(preview.node, dict) and "id" not in stored_node and str(preview.node.get("id")) == str(stored.pk):
-                preview.node.pop("id")
             changed = meaning_keys(node_edit_snapshot(stored), node_edit_snapshot(preview))
             edit_class = "meaning" if changed else "presentational"
             root, node = stored.get_root(), stored
