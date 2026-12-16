@@ -1,0 +1,81 @@
+# Documentation site, built with Zensical: `uv run --group docs zensical serve` serves it,
+# `uv run --group docs zensical build --clean` builds it into site/. Zensical 0.1.6 has no strict mode, so broken links are not caught.
+
+[project]
+site_name = "Formkit-Ninja"
+site_url = "https://catalpainternational.github.io/formkit-ninja/"
+docs_dir = "docs"
+site_dir = "site"
+copyright = """
+&copy; 2023 <a href="https://catalpa.io" target="_blank" rel="noopener">Catalpa International</a>
+"""
+
+nav = [
+  { "Home" = "index.md" },
+  { "What's new in 7.3" = "whats_new.md" },
+  { "Changelog" = "changelog.md" },
+  { "Architecture" = [
+    { "Submission Pipeline" = "submission_architecture.md" },
+    { "Code Generation" = "code_generation.md" },
+    { "Database Config" = "database_code_generation.md" },
+  ] },
+  { "Features" = [
+    { "Feature Matrix" = "feature_matrix.md" },
+    { "Inputs" = "inputs.md" },
+    { "Options" = "options.md" },
+    { "Admin" = "admin.md" },
+  ] },
+  { "API" = [
+    { "What is public" = "public-api.md" },
+    { "Classes" = "classes.md" },
+  ] },
+]
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github-alt"
+link = "https://github.com/orgs/catalpainternational"
+
+[project.theme]
+language = "en"
+features = [
+  "navigation.tabs",
+  "navigation.sections",
+  "toc.integrate",
+  "navigation.top",
+  "search.suggest",
+  "search.highlight",
+  "content.tabs.link",
+  "content.code.annotate",
+  "content.code.copy",
+]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "teal"
+accent = "purple"
+toggle.icon = "material/toggle-switch-off-outline"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "teal"
+accent = "lime"
+toggle.icon = "material/toggle-switch"
+toggle.name = "Switch to light mode"
+
+# The Classes page is generated from the code's docstrings.
+[project.plugins.mkdocstrings.handlers.python]
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+footnotes = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets = {}
+pymdownx.arithmatex.generic = true
+pymdownx.details = {}
+pymdownx.mark = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

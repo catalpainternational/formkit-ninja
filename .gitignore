@@ -4,5 +4,6 @@ db.sqlite3
 db.sqlite3
 .coverage
 site/
+.cache/
 test-videos/**
 tests/parser/fixtures/generated*/

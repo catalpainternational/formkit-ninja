@@ -36,6 +36,15 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
+# The documentation site (zensical.toml): `uv run --group docs zensical build`.
+# Zensical needs Python 3.11+, so the group is empty on 3.10; the library itself still supports 3.10.
+docs = [
+    "zensical>=0.1.6; python_version >= '3.11'",
+    "mkdocstrings[python]>=1.0; python_version >= '3.11'",
+    # mkdocstrings 1.0 cannot build the Classes page with pymdown-extensions 12.2 or later:
+    # its highlighter does not pass the `md` argument 12.2 requires, and the build crashes.
+    "pymdown-extensions>=10.20,<12.2; python_version >= '3.11'",
+]
 dev = [
     "pytest",
     "pytest-django",
@@ -46,8 +55,6 @@ dev = [
     "pre-commit",
     "playwright>=1.39.0",
     "pytest-playwright",
-    "mkdocs-material",
-    "mkdocstrings[python]",
     "pytest-cov>=4.1.0",
     "psycopg2-binary>=2.9.7",
     "factory-boy>=3.3.0",
