@@ -1,4 +1,4 @@
-name: ci 
+name: docs
 on:
   push:
     branches:
@@ -10,18 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: 3.x
       - name: Install uv
         # setup-uv publishes no floating major tag past v7 (which is now well
         # behind), so this one is pinned to an exact release, unlike the rest.
         uses: astral-sh/setup-uv@v10.0.0
         with:
           enable-cache: true
-      - uses: actions/cache@v6
-        with:
-          key: ${{ github.ref }}
-          path: .cache
-      - run: uv pip install --system mkdocs-material mkdocstrings[python]
-      - run: mkdocs gh-deploy --force
+      # Zensical needs Python 3.11+. --clean skips its page cache, which can serve a stale page.
+      - run: uv run --frozen --only-group docs --python 3.13 zensical build --clean
+      # GitHub Pages serves the gh-pages branch; ghp-import is what `mkdocs gh-deploy` used to push it.
+      - run: uvx ghp-import==2.1.0 --no-jekyll --push --force --branch gh-pages site

@@ -39,7 +39,7 @@ graph LR
 
 ## Project layout
 
-    mkdocs.yml    # The configuration file.
+    zensical.toml # The configuration file.
     docs/
         index.md                        # The documentation homepage.
         database_code_generation.md     # Database-driven code generation (NEW!)
