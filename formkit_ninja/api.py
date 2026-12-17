@@ -11,13 +11,13 @@ from django.contrib.auth import get_user
 from django.db import transaction
 from django.db.models import F
 from django.db.models.aggregates import Max
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
 from ninja import Field, ModelSchema, Router, Schema, Status
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from formkit_ninja import calculations, conditions, formkit_schema, models, option_sources, structured_schema
+from formkit_ninja import calculations, conditions, form_read, formkit_schema, models, option_sources, structured_schema
 from formkit_ninja import text_keys as text_keys_module
 from formkit_ninja.date_constraints import DateConstraints
 from formkit_ninja.notifications import get_default_notifier
@@ -238,6 +238,33 @@ def get_components(request):
     return values
 
 
+def form_or_404(ref: str) -> form_read.Form:
+    try:
+        return form_read.find_form(ref)
+    except form_read.FormNotFound:
+        raise Http404(f"No form {ref!r}") from None
+
+
+def formkit_schema_of(form: form_read.Form) -> formkit_schema.FormKitSchema:
+    return formkit_schema.FormKitSchema.parse_obj(form_read.formkit_nodes(form))
+
+
+@router.get("form/{ref}", response=formkit_schema.FormKitSchema, exclude_none=True, by_alias=True)
+def get_form(request, ref: str):
+    """
+    A whole form as FormKit gets it, named by its schema's id, its top node's id or its schema's label
+    """
+    return formkit_schema_of(form_or_404(ref))
+
+
+@router.get("form/{ref}/structured", response=structured_schema.StructuredForm, exclude_none=True)
+def get_structured_form(request, ref: str):
+    """
+    A whole form as structured data, for a renderer other than FormKit (#124), named as for ``form/{ref}``
+    """
+    return structured_schema.structured_form(form_or_404(ref))
+
+
 @router.get(
     "schema/by-uuid/{schema_id}",
     response=formkit_schema.FormKitSchema,
@@ -249,8 +276,7 @@ def get_schemas(request, schema_id: UUID):
     Get a schema based on its UUID
     """
     schema: models.FormKitSchema = get_object_or_404(models.FormKitSchema.objects, id=schema_id)
-    model = schema.to_pydantic()
-    return model
+    return formkit_schema_of(form_read.schema_form(schema))
 
 
 @router.get(
@@ -263,9 +289,7 @@ def get_all_schemas(request):
     """
     Get all schemas
     """
-    schemas = models.FormKitSchema.objects.all()
-    model = [s.to_pydantic() for s in schemas]
-    return model
+    return [formkit_schema_of(form_read.schema_form(s)) for s in models.FormKitSchema.objects.all()]
 
 
 @router.get(
@@ -279,24 +303,7 @@ def get_schema_by_label(request, label: str):
     Get a schema based on its label
     """
     schema: models.FormKitSchema = get_object_or_404(models.FormKitSchema.objects, label=label)
-    model = schema.to_pydantic()
-    return model
-
-
-@router.get("schema/by-uuid/{schema_id}/structured", response=structured_schema.StructuredForm, exclude_none=True)
-def get_structured_form(request, schema_id: UUID):
-    """
-    A form as structured data, for a renderer other than FormKit (#124)
-    """
-    return structured_schema.structured_form(get_object_or_404(models.FormKitSchema.objects, id=schema_id))
-
-
-@router.get("schema/by-label/{label}/structured", response=structured_schema.StructuredForm, exclude_none=True)
-def get_structured_form_by_label(request, label: str):
-    """
-    A form as structured data, found by its label
-    """
-    return structured_schema.structured_form(get_object_or_404(models.FormKitSchema.objects, label=label))
+    return formkit_schema_of(form_read.schema_form(schema))
 
 
 @router.get(

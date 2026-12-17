@@ -26,7 +26,8 @@ holds the columns and emits the output.
 `label`, an `options`, an `onChange`, or the props a datepicker uses. When it does, that literal is
 what the output carries, and the structured field is ignored for that prop. `visible_when` and
 `calculation` yield to a literal `if` or `onChange`, and `option_source` yields to a literal
-`options`. `text_keys` decides `label`, `placeholder` and `help` one prop at a time, and
+`options` or to the node's option group. An `options` under `additional_props` does not beat it.
+`text_keys` decides `label`, `placeholder` and `help` one prop at a time, and
 `validation-messages` as one block. `date_constraints` decides each of its two props separately.
 
 The backfill migrations copied each literal into its column and left the node JSON alone, so a
@@ -170,13 +171,28 @@ The node is served as:
 The node's own JSON contains none of these strings. Each one is compiled from the stored field on
 output, by the same function named in the sections above.
 
+The rule is decided in one place, `formkit_ninja.node_output.node_output`, which gives both what
+FormKit gets and what the structured read serves from the same decision.
+
+## Reading a whole form
+
+`GET form/{ref}` serves a whole form as FormKit gets it: its top nodes with their children and
+options. `ref` names the form by any of:
+
+- a schema's id,
+- a node's id, for a form that has no schema row and is named by its top node (the node and
+  everything under it is served),
+- a schema's label,
+
+tried in that order. `schema/by-uuid/{id}`, `schema/by-label/{label}` and `schema/all` serve the
+same whole form for a schema. In code: `formkit_ninja.form_read.find_form` and `formkit_nodes`.
+
 ## Reading a form as structured data
 
-The read endpoints that serve FormKit (`list-nodes`, `node/{id}` and every `schema/…` read not ending in `/structured`)
-serve FormKit output, in which a structured field is already a FormKit string or is not sent at
-all. A renderer that is not FormKit reads the same form from
-`schema/by-uuid/{id}/structured` or `schema/by-label/{label}/structured` instead
-(`formkit_ninja.structured_schema.structured_form` in code):
+The read endpoints that serve FormKit (`list-nodes`, `node/{id}`, `form/{ref}` and the `schema/…`
+reads) serve FormKit output, in which a structured field is already a FormKit string or is not sent
+at all. A renderer that is not FormKit reads the same form from `GET form/{ref}/structured`
+instead, with `ref` as above (`formkit_ninja.structured_schema.structured_form` in code):
 
 ```json
 {
@@ -205,8 +221,8 @@ all. A renderer that is not FormKit reads the same form from
   five fields and without `children`. An option group's rows are in `props.options`. The
   code-generation columns, such as `django_field_type`, are there too; a renderer can ignore them.
 - Each of the five fields appears only when it is set.
-- `literals` names each concern whose field is set while a literal in `props` decides what FormKit
-  shows. An empty list means the fields describe the node fully. It is decided by the same step
+- `literals` names each concern whose field is set while a literal in `props`, or for options the
+  node's option group, decides what FormKit shows. An empty list means the fields describe the node fully. It is decided by the same step
   that builds the FormKit output. A literal `""` counts: FormKit then shows nothing for that prop,
   and `props` keeps the `""`. A concern is listed if a literal holds any one of its props, so a
   renderer that wants to use the rest compares the field with `props` key by key.

@@ -1,4 +1,4 @@
-// The structured read of a form (`schema/by-uuid/{id}/structured`), as
+// The structured read of a form (`form/{ref}/structured`), as
 // formkit_ninja/structured_schema.py serves it. Kept by hand for the pilot; the
 // tests render fixtures/SF_4_1.structured.json, which tests/test_sf41_pilot.py writes.
 

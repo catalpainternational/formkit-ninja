@@ -19,6 +19,7 @@ nav = [
     { "Code Generation" = "code_generation.md" },
     { "Database Config" = "database_code_generation.md" },
     { "Renderer-neutral forms (research)" = "research/renderer-neutral-forms.md" },
+    { "How a renderer finds a form (research)" = "research/finding-a-form.md" },
   ] },
   { "Features" = [
     { "Feature Matrix" = "feature_matrix.md" },

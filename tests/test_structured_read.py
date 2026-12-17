@@ -13,6 +13,7 @@ from django.test import Client
 from django.urls import reverse
 
 from formkit_ninja import models
+from formkit_ninja.form_read import schema_form
 from formkit_ninja.models import FormComponents, NodeChildren
 from formkit_ninja.structured_schema import structured_form, structured_node
 
@@ -125,7 +126,7 @@ def form(db) -> models.FormKitSchema:
 @pytest.mark.django_db
 class TestTheForm:
     def test_children_are_served_in_order_with_their_fields(self, form):
-        group, closing = structured_form(form).nodes
+        group, closing = structured_form(schema_form(form)).nodes
         assert closing.text == "Thank you"
         first, second, note = group.children
         assert (first.props["name"], second.props["name"]) == ("first", "second")
@@ -134,8 +135,7 @@ class TestTheForm:
 
     @pytest.mark.parametrize("by", ["uuid", "label"])
     def test_the_endpoint_serves_the_form(self, client: Client, form, by):
-        url = reverse("api-1.0.0:get_structured_form", args=[form.id]) if by == "uuid" else reverse("api-1.0.0:get_structured_form_by_label", args=[form.label])
-        response = client.get(url)
+        response = client.get(reverse("api-1.0.0:get_structured_form", args=[form.id if by == "uuid" else form.label]))
 
         assert response.status_code == HTTPStatus.OK
         body = response.json()
@@ -145,11 +145,5 @@ class TestTheForm:
         assert "if" not in second["props"]
         assert "calculation" not in second  # unset fields are left out, not sent as null
 
-    def test_children_skip_the_compile_too(self, form):
-        (group,) = [n for n in form.nodes.all() if n.node]
-        second = group.get_node_values(compile_structured=False)["children"][1]
-        assert second["name"] == "second"
-        assert "if" not in second
-
     def test_an_unknown_form_is_not_found(self, client: Client, db):
-        assert client.get(reverse("api-1.0.0:get_structured_form_by_label", args=["nope"])).status_code == HTTPStatus.NOT_FOUND
+        assert client.get(reverse("api-1.0.0:get_structured_form", args=["nope"])).status_code == HTTPStatus.NOT_FOUND

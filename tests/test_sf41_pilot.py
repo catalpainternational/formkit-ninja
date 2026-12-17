@@ -22,6 +22,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from formkit_ninja import models
+from formkit_ninja.form_read import schema_form
 from formkit_ninja.models import FormComponents, NodeChildren
 from formkit_ninja.structured_schema import structured_form
 
@@ -230,7 +231,7 @@ class TestSF41Pilot:
         assert after == today
 
     def test_the_restated_form_is_described_by_its_fields_alone(self):
-        form = structured_form(build(restated()))
+        form = structured_form(schema_form(build(restated())))
         (root,) = form.nodes
         (section,) = root.children
         assert [f.props["name"] for f in section.children] == ["date", "district", "administrative_post", "suco", "activity", "meeting_objective"]
@@ -238,7 +239,7 @@ class TestSF41Pilot:
         assert all(prop not in f.props for f in section.children for prop in DESCRIBED)
 
     def test_the_renderer_fixture_is_the_structured_read(self):
-        read = structured_form(build(restated())).model_dump(mode="json", exclude_none=True)
+        read = structured_form(schema_form(build(restated()))).model_dump(mode="json", exclude_none=True)
         text = json.dumps(read, indent=2, sort_keys=True) + "\n"
         if os.environ.get("UPDATE_FIXTURES"):
             FIXTURE.parent.mkdir(parents=True, exist_ok=True)

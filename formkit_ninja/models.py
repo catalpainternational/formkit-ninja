@@ -19,12 +19,12 @@ from django.db.models.functions import Greatest
 from django.utils import timezone, translation
 from rich.console import Console
 
-from formkit_ninja import calculations, conditions, formkit_schema, option_sources, triggers
+from formkit_ninja import calculations, conditions, formkit_schema, node_output, option_sources, triggers
 from formkit_ninja import text_keys as text_keys_module
 
 # Re export "form_submission" models
 from formkit_ninja.code_generation_config import CodeGenerationConfig  # noqa: F401
-from formkit_ninja.date_constraints import to_props, validate_date_constraints
+from formkit_ninja.date_constraints import validate_date_constraints
 from formkit_ninja.form_submission.models import (
     SeparatedSubmission,  # noqa: F401
     Submission,  # noqa: F401
@@ -32,7 +32,7 @@ from formkit_ninja.form_submission.models import (
     SubmissionField,  # noqa: F401
     SubmissionFile,  # noqa: F401
 )
-from formkit_ninja.schema_props import merge_additional_props_under, strip_stale_recognised_props
+from formkit_ninja.schema_props import strip_stale_recognised_props
 from formkit_ninja.utils import short_uuid
 
 console = Console()
@@ -832,7 +832,10 @@ class FormKitSchemaNode(UuidIdModel):
         """
         if self.node and (opts := self.node.get("options")):
             return opts
+        return self.group_options()
 
+    def group_options(self) -> list[dict] | None:
+        """The node's option group as FormKit options, labelled in the current language; None without one."""
         if not self.option_group:
             return None
         options = self.option_group.option_set.all().prefetch_related("optionlabel_set")
@@ -846,47 +849,17 @@ class FormKitSchemaNode(UuidIdModel):
             for option in options
         ]
 
-    def get_node_values(
-        self,
-        recursive: bool = True,
-        options: bool = True,
-        compile_structured: bool = True,
-        drop_empty: bool = True,
-        held_by_literal: list[str] | None = None,
-    ) -> str | dict:
+    def output(self, options: bool = True, options_by_group: dict[str, list[dict]] | None = None) -> node_output.NodeOutput | str:
         """
-        Reify a 'dict' instance suitable for creating
-        a FormKit Schema node from
+        This node, without its children, as FormKit gets it and as the structured read serves it
+        (``node_output.node_output``). A text node is its text.
 
-        With ``compile_structured=False`` the five structured fields (#124) are
-        left out of the result, so it holds only the node's own props, literals
-        included. ``formkit_ninja.structured_schema`` serves that alongside the
-        fields themselves. ``drop_empty=False`` keeps props whose value is ``""``.
-
-        ``held_by_literal``, if given, is filled with the name of each structured
-        field whose output a literal prop decides instead, as FormKit would get it.
+        ``options_by_group``, if given, holds every option group's options already loaded (by group
+        id), so reading the node's options costs no query.
         """
-        # Text element
         if not self.node:
-            if self.text_content:
-                return self.text_content
-            return {}
+            return self.text_content or ""
         values = {**self.node}
-
-        # Options may come from a string in the node, or
-        # may come from an m2m
-        # A truthy literal "options" is what node_options returns first, so it holds an option_source.
-        if held_by_literal is not None and options and self.option_source is not None and self.node.get("options"):
-            held_by_literal.append("option_source")
-        if options and self.node_options:
-            values["options"] = self.node_options
-        elif options and self.option_source is not None:
-            if compile_structured:
-                values["options"] = option_sources.to_options_expression(option_sources.validate_option_source(self.option_source))
-        if recursive:
-            children = [c.get_node_values(compile_structured=compile_structured) for c in self.children.order_by("nodechildren__order")]
-            if children:
-                values["children"] = children
         if self.icon:
             values["icon"] = self.icon
         if self.title:
@@ -913,8 +886,7 @@ class FormKitSchemaNode(UuidIdModel):
                 if val.is_integer():
                     values["step"] = int(val)
                 else:
-                    values["step"] = str(val)  # Keep as string if float to avoid precision issues
-                    values["step"] = self.step
+                    values["step"] = self.step  # Keep the stored text, to avoid float precision issues
             except ValueError:
                 values["step"] = self.step
         if self.add_label:
@@ -940,66 +912,44 @@ class FormKitSchemaNode(UuidIdModel):
         if self.list_filter:
             values["list_filter"] = self.list_filter
 
-        # Merge additional_props under recognised node keys (do not override node/columns)
         values.pop("additional_props", None)
-        if self.additional_props and len(self.additional_props) > 0:
-            values = merge_additional_props_under(values, self.additional_props)
+        group_options = None
+        if options and not self.node.get("options"):
+            if options_by_group is None:
+                group_options = self.group_options()
+            elif self.option_group_id is not None:
+                group_options = options_by_group.get(self.option_group_id)
+        return node_output.node_output(
+            values,
+            fields=node_output.StructuredFields(
+                visible_when=self.visible_when,
+                option_source=self.option_source,
+                text_keys=self.text_keys,
+                date_constraints=self.date_constraints,
+                calculation=self.calculation,
+            ),
+            additional_props=self.additional_props or None,
+            group_options=group_options,
+            node_type=self.node_type,
+            options=options,
+        )
 
-        if compile_structured or held_by_literal is not None:
-            compiled = self._compile_structured(dict(values), held_by_literal)
-            if compile_structured:
-                values = compiled
-
-        if self.node_type == "$el" and not values.get("$el"):
-            values["$el"] = "span"
-        elif self.node_type == "$formkit" and not values.get("$formkit"):
-            values["$formkit"] = "text"
-
-        if not drop_empty:
-            return values
-        return {k: v for k, v in values.items() if v != ""}
-
-    def _compile_structured(self, values: dict, held_by_literal: list[str] | None = None) -> dict:
+    def get_node_values(self, recursive: bool = True, options: bool = True) -> str | dict:
         """
-        Add the FormKit output of each structured field (#124), unless a literal already holds that prop.
-
-        Each field a literal holds, for at least one of its props, is added to ``held_by_literal``.
+        Reify a 'dict' instance suitable for creating
+        a FormKit Schema node from: the node's props with its structured fields (#124) compiled
+        in, props whose value is ``""`` left out, and with ``recursive`` its children, loaded
+        through ``form_read`` (one query per level of the tree, not several per node).
         """
-        held: list[str] = []
-        if self.visible_when:
-            if "if" in values:
-                held.append("visible_when")
-            else:
-                values["if"] = conditions.to_if_expression(conditions.validate_visible_when(self.visible_when))
+        from formkit_ninja import form_read
 
-        if self.text_keys:
-            keys = text_keys_module.validate_text_keys(self.text_keys)
-            for prop in ("label", "placeholder", "help"):
-                if (key := getattr(keys, prop)) is not None:
-                    if prop in values:
-                        held.append("text_keys")
-                    else:
-                        values[prop] = text_keys_module.to_gettext_call(key)
-            if keys.messages:
-                if "validation-messages" in values:
-                    held.append("text_keys")
-                else:
-                    values["validation-messages"] = {rule: text_keys_module.to_gettext_call(k) for rule, k in keys.messages.items()}
-        if self.date_constraints:
-            for key, prop in to_props(validate_date_constraints(self.date_constraints)).items():
-                if key in values:
-                    held.append("date_constraints")
-                else:
-                    values[key] = prop
-
-        if self.calculation:
-            if "onChange" in values:
-                held.append("calculation")
-            else:
-                values["onChange"] = calculations.to_on_change(calculations.validate_calculation(self.calculation))
-        if held_by_literal is not None:
-            held_by_literal.extend(dict.fromkeys(held))
-        return values
+        if recursive:
+            return form_read.formkit_node(form_read.load(self.id, self.label, [self]), self, options=options)
+        if not self.node:
+            return self.text_content or {}
+        out = self.output(options=options)
+        assert not isinstance(out, str)
+        return {k: v for k, v in out.formkit.items() if v != ""}
 
     def get_ancestors(self) -> list["FormKitSchemaNode"]:
         """

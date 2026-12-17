@@ -1,7 +1,7 @@
 # TanStack Form (Vue) renderer — pilot
 
 Draws a formkit-ninja form from its structured read
-(`GET schema/by-uuid/{id}/structured`, see `docs/structured_schema.md`) with
+(`GET form/{ref}/structured`, see `docs/structured_schema.md`) with
 [TanStack Form](https://tanstack.com/form) for Vue, instead of FormKit. Issue #124.
 
 It is a pilot: tested against one live form, SF_4_1, and not published to npm.

@@ -29,7 +29,7 @@ conditions that refer to a field in the same repeater row, a rule for what happe
 answer, and validation and calculations stored as data rather than as FormKit strings and client
 helper names. The gap that mattered most when this note was written, that the read API served only
 the compiled FormKit output, has since been closed: a form can now be read as structured data
-(`schema/by-uuid/{id}/structured`, `docs/structured_schema.md`).
+(`form/{ref}/structured`, `docs/structured_schema.md`).
 
 TanStack Form (Vue) is a realistic first renderer if its scope is kept small. It provides the hard
 parts that a library should own: nested and array answer state, repeater operations, validation timing
