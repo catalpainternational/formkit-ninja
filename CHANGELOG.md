@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.0] - 2026-12-17
+
+Python 3.10 to 3.14 stay supported in the 7.5 line. Nothing stored changes and no migration is needed.
+
 ### Added
 
 - **A whole form can be read in one request, by any of its names (#124).** `GET form/{ref}` serves a form's whole node tree, children and options included, as FormKit gets it, and `GET form/{ref}/structured` serves it as structured data for a form renderer other than FormKit. A form can be named by its schema's id or label, or by its top node's id, for an application that keeps no schema rows for its forms. The structured read gives each node's five structured fields as data and its own props with nothing compiled from those fields. Each node also lists, under `literals`, the concerns where something else still decides what FormKit shows: an old FormKit string in its props, or for options the node's option group. A renderer can then tell which nodes the structured fields do not yet fully describe. A whole form costs one database query per level of nesting and two for its options, however many fields it has, and a node's own tree read (`get_node_values(recursive=True)`) is loaded the same way. In code: `formkit_ninja.form_read.find_form`, `formkit_nodes`, and `formkit_ninja.structured_schema.structured_form`. Which value FormKit gets, the old string or the structured field, is decided once, in `formkit_ninja.node_output.node_output`, for both reads.
