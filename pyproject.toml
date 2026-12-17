@@ -1,9 +1,9 @@
 [project]
 name = "formkit-ninja"
-version = "7.4.0"
+version = "7.5.0"
 description = "A Django-Ninja backend to specify FormKit schemas"
 readme = "README.md"
-requires-python = ">=3.13,<3.15"
+requires-python = ">=3.10,<3.15"
 authors = [
     { name = "Josh Brooks", email = "josh@catalpa.io" }
 ]
@@ -37,12 +37,13 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 # The documentation site (zensical.toml): `uv run --group docs zensical build`.
+# Zensical needs Python 3.11+, so the group is empty on 3.10; the library itself still supports 3.10.
 docs = [
-    "zensical>=0.1.6",
-    "mkdocstrings[python]>=1.0",
+    "zensical>=0.1.6; python_version >= '3.11'",
+    "mkdocstrings[python]>=1.0; python_version >= '3.11'",
     # mkdocstrings 1.0 cannot build the Classes page with pymdown-extensions 12.2 or later:
     # its highlighter does not pass the `md` argument 12.2 requires, and the build crashes.
-    "pymdown-extensions>=10.20,<12.2",
+    "pymdown-extensions>=10.20,<12.2; python_version >= '3.11'",
 ]
 dev = [
     "pytest",
@@ -70,7 +71,7 @@ artifacts = ["formkit_ninja/py.typed"]
 
 [tool.ruff]
 line-length = 200
-target-version = "py313"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = [
@@ -89,7 +90,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.10"
 plugins = [
     'mypy_django_plugin.main'
     ]

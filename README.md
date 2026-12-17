@@ -265,7 +265,7 @@ uv run ruff check .
 
 ### Prerequisites
 
-- Python 3.13-3.14
+- Python 3.10-3.14
 - `uv` for package management
 - Podman or Docker for PostgreSQL database
 - Playwright (for browser-based tests)
