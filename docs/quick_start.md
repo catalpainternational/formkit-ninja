@@ -12,7 +12,7 @@ With formkit-ninja, you can:
 
 ## Prerequisites
 
-- Python 3.13+
+- Python 3.10+
 - `uv` (recommended)
 - Django project with formkit-ninja installed
 - PostgreSQL database (recommended)
