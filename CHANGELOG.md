@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Python 3.13 or later is now required.** The supported range moves from 3.10–3.14 to 3.13–3.14, to match the oldest Python in use by applications that run formkit-ninja. Applications on Python 3.10, 3.11 or 3.12 should stay on 7.4.x. CI now tests on 3.13, and the development tools are locked for 3.13 and later only, which also clears the security alerts on the old file-locking library that was kept for Python 3.10.
+- **Python 3.13 or later is now required.** The supported range moves from 3.10–3.14 to 3.13–3.14, to match the oldest Python in use by applications that run formkit-ninja. Applications on Python 3.10, 3.11 or 3.12 should stay on 7.5.x. CI now tests on 3.13, and the development tools are locked for 3.13 and later only, which also clears the security alerts on the old file-locking library that was kept for Python 3.10.
+
+## [7.5.0] - 2026-12-17
+
+Released from `maint/7.5.x`. Python 3.10 to 3.14 stay supported in the 7.5 line. Nothing stored changes and no migration is needed.
 
 ### Added
 
