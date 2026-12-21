@@ -1294,3 +1294,9 @@ class SchemaVersion(models.Model):
 
 
 # Import submission models to register them with the app
+
+
+# Design changes go to the schema event sink, when one is set (see ``schema_recording``).
+from formkit_ninja import schema_recording  # noqa: E402
+
+schema_recording.connect()

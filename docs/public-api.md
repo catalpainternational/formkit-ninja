@@ -67,6 +67,11 @@ exact-minor pin if you do.
   the stream instead of using `schema_stream_path`, and `apply_schema_events(..., form_type=)`
   replays one form from a stream shared by several (without it, two forms on one stream raise
   `ValueError`).
+- `schema_recording` — records a form's design changes through the application's own log:
+  `SchemaEventSink` (a sink's `recorded(form_type)`, the form's schema events so far, and
+  `append(form_type, events)`), `get_schema_sink`, `recording_schema_changes`, `record_schema_changes`,
+  `note_forms`, `SchemaRecordingWarning`, `SCHEMA_EVENT_SINK_SETTING` and the `FORMKIT_NINJA_SCHEMA_EVENT_SINK` setting. A form is
+  the tree under a top node with a `name`, and that name is its `form_type`. Off unless the setting is set.
 - `parser` — the code-generation toolchain, as a whole: the package's public names,
   including `node_factory.default_factory` and `NodeRegistry`, not only the top-level
   module. It generates a consumer's own modules, so its output shape is the real coupling,
