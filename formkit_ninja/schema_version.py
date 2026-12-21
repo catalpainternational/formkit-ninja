@@ -25,8 +25,9 @@ or, from a design save, ``mint_schema_version("TF_6_1_1", by="maria", reason="de
 and reads it back with :func:`current_schema_version` or, for a batch of events,
 :func:`current_schema_versions`. A form never minted is at version 1.
 
-To put a mint on the form's schema stream, pass the form's ``SchemaVersion``
-rows to :func:`formkit_ninja.schema_emit.emit_schema_versions`.
+To put a mint on the form's schema stream, set ``FORMKIT_NINJA_SCHEMA_EVENT_SINK``
+(:mod:`formkit_ninja.schema_recording`), or pass the form's ``SchemaVersion`` rows to
+:func:`formkit_ninja.schema_emit.emit_schema_versions` and append the result yourself.
 
 **Reversing a mint.** Unapplying the migration deletes the version it minted,
 and refuses when a later version exists — the count must not skip. A migration
@@ -126,8 +127,10 @@ def mint_schema_version(form_type: str, *, by: str, reason: str, using: str = DE
     For an application that mints when a form's design is saved (Shared ADR-0006, amended): call it
     inside the save's transaction, so a save that fails mints nothing. ``by`` names who saved and
     ``reason`` what minted it; both are kept as ``"<reason> (by <by>)"`` in the row's ``migration``
-    column, which says what minted each version. To put the row on the form's schema stream, turn
-    it into an event with :func:`formkit_ninja.schema_emit.emit_schema_versions` and append that.
+    column, which says what minted each version. With ``FORMKIT_NINJA_SCHEMA_EVENT_SINK`` set, the mint
+    is appended to the form's schema stream for you (:mod:`formkit_ninja.schema_recording`); without
+    it, turn the row into an event with :func:`formkit_ninja.schema_emit.emit_schema_versions` and
+    append that.
     A version minted this way has no reverse, and it stops any migration that minted an earlier
     version from being unapplied.
     """
@@ -140,8 +143,15 @@ def mint_schema_version(form_type: str, *, by: str, reason: str, using: str = DE
     limit = SchemaVersion._meta.get_field("migration").max_length
     if limit is not None and len(minted_by) > limit:
         raise ValueError(f"mint_schema_version: {minted_by!r} is longer than {limit} characters")
+    from formkit_ninja.schema_recording import note_forms, recording_schema_changes
+
     _warn_if_unknown(Submission, FormKitSchemaNode, form_type, using)
-    return _mint_next(SchemaVersion, form_type, minted_by, using)
+    # With a schema event sink set, the mint is appended to the form's stream, after any change to
+    # the form saved in the same block; a sink that raises undoes the mint.
+    with recording_schema_changes(using=using):
+        minted = _mint_next(SchemaVersion, form_type, minted_by, using)
+        note_forms([form_type], using=using)
+    return minted
 
 
 class MintSchemaVersion(Operation):
