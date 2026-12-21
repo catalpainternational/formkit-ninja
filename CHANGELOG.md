@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Changes to a form's design can be recorded by the library.** Name a sink in `FORMKIT_NINJA_SCHEMA_EVENT_SINK` and every save or delete of a form's questions, the links between them, their options and their option labels is appended to that form's schema stream (a form being a top node with a name and at least one child; a node with two parents is recorded in its first parent's form only, and a form that loses a node to another form catches up at its own next change, as long as it still holds a question), and so is every new form version from `mint_schema_version`, after the change it was minted with. An application no longer needs its own signal receivers for this. Wrap a request in `schema_recording.recording_schema_changes()` and each form it touched is recorded once, when the request ends, in the same transaction, so a sink that fails undoes the request; outside such a block each write is recorded on its own, straight after it. Changes are worked out against what the stream already holds, so a change the stream missed, such as one made by a migration or while no sink was set, arrives with the next change to that form. Two people editing one form at the same moment can append overlapping changes, unless the sink locks the form when it is asked for that form's recorded events. With the setting unset nothing changes and nothing is queried. Whether a change alters what an answer means, and so mints a version, is still the application's call. See `formkit_ninja.schema_recording`.
+
 ### Changed
 
 - **Python 3.13 or later is now required.** The supported range moves from 3.10–3.14 to 3.13–3.14, to match the oldest Python in use by applications that run formkit-ninja. Applications on Python 3.10, 3.11 or 3.12 should stay on 7.5.x. CI now tests on 3.13, and the development tools are locked for 3.13 and later only, which also clears the security alerts on the old file-locking library that was kept for Python 3.10.
