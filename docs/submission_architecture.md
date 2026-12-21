@@ -280,7 +280,8 @@ then `rolled_back_to` is no longer in the context. The change is stored as one p
 
 `save()` and `delete()` on an instance, and `delete()` on a `Submission` queryset (which the admin's
 "delete selected" uses), record events. A queryset delete records one `submission:delete` per row,
-with the current context, all sharing one `correlation`. These writes record nothing:
+with the current context, all sharing one `correlation`. With `FORMKIT_NINJA_SUBMISSION_BULK_WRITES`
+unset or `"allow"` (the default), these writes record nothing:
 
 | Write | What the history then gets wrong |
 |---|---|
@@ -291,13 +292,21 @@ with the current context, all sharing one `correlation`. These writes record not
 
 So an error from `fold` is not how an unrecorded write shows. Find one by comparing
 `fold(events)` with `SubmissionState.of(row)` for the submission; where they differ, call
-`form_submission.sinks.record_reset(submission)`. After a bulk write you know about, call it for
-each submission the write touched. It records `submission:reset`, the whole stored state, and `fold` takes the last reset as
+`form_submission.sinks.record_reset(submission)`. After a bulk write you know about that was not
+recorded, call it for each submission the write touched. It records `submission:reset`, the whole stored state, and `fold` takes the last reset as
 its starting point, so the fold matches the row again. The same event starts a backfilled history
 that begins part-way through a submission's life. `save()` cannot notice the gap itself: it never
 reads the history back, and reading it on every save would cost more than the write. A deletion
 cannot be repaired this way, since there is no row left to record; delete through
 `Submission.delete()` or a queryset's `delete()`, never raw SQL, when the history matters.
+
+To have bulk writes recorded instead, set `FORMKIT_NINJA_SUBMISSION_BULK_WRITES = "record"`. Then
+`update()`, `bulk_update()` and `bulk_create()` on submissions record each row's events as a `save()`
+would, in the same transaction and with one `correlation` for the whole write. Each row is locked
+before it is written (by `bulk_update` one batch at a time), and only the rows locked are written
+and recorded. Their events carry no `normalised` list.
+`"refuse"` makes the same three raise `BulkWriteRefused` instead. No value covers deleting a user,
+raw SQL, or writes through `Submission._base_manager`, so those still need `record_reset`.
 
 Each event carries `schema_version`, the form's version when that event was recorded, including a
 status change or an edit that carries one answer. The answers an event does not carry were recorded

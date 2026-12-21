@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Bulk changes to submissions can be recorded.** Set `FORMKIT_NINJA_SUBMISSION_BULK_WRITES = "record"` and changing many submissions at once (`update()`, `bulk_update()`) or creating many in one go (`bulk_create()`) records each submission's events just as saving it one by one would, so its history still replays to the stored submission without a reset. `"refuse"` makes those writes raise `BulkWriteRefused` instead. The default, `"allow"`, keeps today's behaviour: they record nothing. Deleting a user and writing to the database directly are still not recorded. See `docs/submission_architecture.md` § "Writes that record nothing".
+
 ### Changed
 
 - **Python 3.13 or later is now required.** The supported range moves from 3.10–3.14 to 3.13–3.14, to match the oldest Python in use by applications that run formkit-ninja. Applications on Python 3.10, 3.11 or 3.12 should stay on 7.5.x. CI now tests on 3.13, and the development tools are locked for 3.13 and later only, which also clears the security alerts on the old file-locking library that was kept for Python 3.10.

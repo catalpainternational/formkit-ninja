@@ -45,7 +45,8 @@ exact-minor pin if you do.
   `EVENT_FORMAT`, `READABLE_EVENT_FORMATS`, `STATE_UNKNOWN` and the
   seven `SUBMISSION_*` type names; `form_submission.sinks` — `SubmissionEventSink` (a sink's
   `append(events, *, prior)`, where `prior` is the submission before the write or `None`), `TableSink`,
-  `NullSink`, `get_sink`, `record_events`, `record_reset`, the `FORMKIT_NINJA_SUBMISSION_EVENT_SINK` setting; and the
+  `NullSink`, `get_sink`, `record_events`, `record_reset`, the `FORMKIT_NINJA_SUBMISSION_EVENT_SINK` setting; `form_submission.querysets` — `BulkWriteRefused`,
+  `bulk_writes` and the `FORMKIT_NINJA_SUBMISSION_BULK_WRITES` setting (`"allow"`, `"record"` or `"refuse"`); and the
   `SubmissionEventRecord` model; `Submission.write_state`, which stores the fold of an application's own
   events and records nothing; `Submission.recorded_events`, the events the save or delete last called on an
   instance recorded; `Submission.label_edit` and `form_submission.events.LabelledEdit`, a receiver's label on an
