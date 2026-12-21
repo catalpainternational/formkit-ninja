@@ -184,7 +184,7 @@ class SubmissionQuerySet(models.QuerySet):
 
     def _write_db(self) -> str:
         """The database a write through this queryset goes to, as Django's own ``update()`` picks it."""
-        writing = self._chain()
+        writing = self._chain()  # type: ignore[attr-defined]
         writing._for_write = True
         return writing.db
 
