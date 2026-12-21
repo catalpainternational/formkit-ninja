@@ -166,7 +166,8 @@ class Submission(models.Model):
 
         It does record what changed: the stored row is read (and locked) first, and the
         events between it and this save go to the configured sink in the same transaction
-        (``form_submission.sinks``). Writes that skip this method record nothing:
+        (``form_submission.sinks``). Writes that skip this method record nothing, unless
+        ``FORMKIT_NINJA_SUBMISSION_BULK_WRITES`` is ``"record"`` (which covers the first three):
         ``QuerySet.update()``, ``bulk_create``, ``bulk_update``, the owner being set to null when
         their user is deleted (the foreign key's ``SET_NULL``), and raw SQL. After one of them the
         events no longer fold to the row, and nothing raises to say so; call

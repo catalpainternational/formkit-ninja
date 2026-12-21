@@ -11,6 +11,7 @@ Requires PostgreSQL: uses JSONBAgg and JSONObject (django.contrib.postgres).
 from __future__ import annotations
 
 import uuid
+from contextlib import contextmanager
 from typing import TypeVar
 
 from django.contrib.postgres.aggregates import JSONBAgg
@@ -72,6 +73,58 @@ def _latest_import_success() -> Subquery:
     return Subquery(SeparatedSubmissionImport.objects.filter(submission=OuterRef("pk")).order_by("-created", "-pk").values("success")[:1])
 
 
+#: What ``update()``, ``bulk_update()`` and ``bulk_create()`` on submissions do about their events.
+#: ``"allow"`` (the default): write and record nothing, as up to now; the history then needs a
+#: ``record_reset`` (see ``docs/submission_architecture.md``). ``"record"``: record each row's events,
+#: as a ``save()`` would, in the same transaction. ``"refuse"``: raise :class:`BulkWriteRefused`.
+BULK_WRITES_SETTING = "FORMKIT_NINJA_SUBMISSION_BULK_WRITES"
+ALLOW, RECORD, REFUSE = "allow", "record", "refuse"
+
+
+class BulkWriteRefused(RuntimeError):
+    """A write that would skip a submission's events, refused because the settings say so."""
+
+
+def bulk_writes() -> str:
+    from django.conf import settings
+
+    value = getattr(settings, BULK_WRITES_SETTING, ALLOW)
+    if value not in (ALLOW, RECORD, REFUSE):
+        raise ValueError(f"{BULK_WRITES_SETTING} is {value!r}; it must be {ALLOW!r}, {RECORD!r} or {REFUSE!r}")
+    return value
+
+
+def refuse_if_asked(write: str) -> None:
+    if bulk_writes() == REFUSE:
+        raise BulkWriteRefused(f"Submission {write} records no events, and {BULK_WRITES_SETTING} is {REFUSE!r}: save each submission, or set it to {RECORD!r}")
+
+
+@contextmanager
+def _recording(using):
+    """One transaction and one ``correlation`` for a bulk write's events, as for ``delete``."""
+    from formkit_ninja.form_submission.events import context, current_context
+
+    with transaction.atomic(using=using), context(correlation=current_context().get("correlation") or str(uuid.uuid4())):
+        yield
+
+
+def _record_rows(model, using, pks, write):
+    """Run ``write`` and record, for each of ``pks``, the events between its row before and after it."""
+    from formkit_ninja.form_submission.events import SubmissionState
+    from formkit_ninja.form_submission.models import _writes_in_progress
+    from formkit_ninja.form_submission.sinks import record_events
+
+    rows = model._base_manager.using(using)
+    before = {str(row.pk): SubmissionState.of(row) for row in rows.select_for_update().filter(pk__in=pks)}
+    result = write()
+    after = {str(row.pk): SubmissionState.of(row) for row in rows.filter(pk__in=pks)}
+    in_progress = _writes_in_progress.get()
+    for key in sorted({str(pk) for pk in pks}):
+        if key not in in_progress:
+            record_events(before.get(key), after.get(key))
+    return result
+
+
 class SubmissionQuerySet(models.QuerySet):
     """
     Custom queryset for Submission with annotation helpers.
@@ -92,7 +145,7 @@ class SubmissionQuerySet(models.QuerySet):
         all of them share one ``correlation`` unless the context already sets one.
         A row whose own ``save()`` or ``delete()`` is recording it right now (this is a receiver of
         that write) is left to that write to record. ``update()``, ``bulk_create`` and
-        ``bulk_update`` are not recorded (see ``Submission.save``).
+        ``bulk_update`` are recorded only when :data:`BULK_WRITES_SETTING` says so.
         """
         from formkit_ninja.form_submission.events import SubmissionState, context, current_context
         from formkit_ninja.form_submission.models import _writes_in_progress
@@ -128,6 +181,54 @@ class SubmissionQuerySet(models.QuerySet):
 
     delete.alters_data = True  # type: ignore[attr-defined]
     delete.queryset_only = True  # type: ignore[attr-defined]
+
+    def _write_db(self) -> str:
+        """The database a write through this queryset goes to, as Django's own ``update()`` picks it."""
+        writing = self._chain()  # type: ignore[attr-defined]
+        writing._for_write = True
+        return writing.db
+
+    def update(self, **kwargs):
+        """``QuerySet.update()``, which by default records nothing; see :data:`BULK_WRITES_SETTING`."""
+        if bulk_writes() == ALLOW:
+            return super().update(**kwargs)
+        refuse_if_asked("update()")
+        self._not_support_combined_queries("update")
+        if self.query.is_sliced:
+            raise TypeError("Cannot update a query once a slice has been taken.")
+        using = self._write_db()
+        rows = self.model._base_manager.using(using)
+        with _recording(using):
+            # Update exactly the rows locked and recorded, as ``delete`` does.
+            pks = list(rows.select_for_update().filter(pk__in=self.values("pk")).order_by("pk").values_list("pk", flat=True))
+            return _record_rows(self.model, using, pks, lambda: rows.filter(pk__in=pks).update(**kwargs))
+
+    update.alters_data = True  # type: ignore[attr-defined]
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        """``QuerySet.bulk_update()``, which by default records nothing; see :data:`BULK_WRITES_SETTING`."""
+        if bulk_writes() == ALLOW:
+            return super().bulk_update(objs, fields, batch_size=batch_size)
+        refuse_if_asked("bulk_update()")
+        # Django's ``bulk_update`` writes through ``self.filter(...).update()``, which is ``update()`` above
+        # and records each batch's rows; recording here as well would record every change twice.
+        with _recording(self._write_db()):
+            return super().bulk_update(objs, fields, batch_size=batch_size)
+
+    bulk_update.alters_data = True  # type: ignore[attr-defined]
+
+    def bulk_create(self, objs, *args, **kwargs):
+        """``QuerySet.bulk_create()``, which by default records nothing; see :data:`BULK_WRITES_SETTING`."""
+        if bulk_writes() == ALLOW:
+            return super().bulk_create(objs, *args, **kwargs)
+        refuse_if_asked("bulk_create()")
+        objs = list(objs)
+        using = self._write_db()
+        with _recording(using):
+            pks = [obj.pk for obj in objs]
+            return _record_rows(self.model, using, pks, lambda: super(SubmissionQuerySet, self).bulk_create(objs, *args, **kwargs))
+
+    bulk_create.alters_data = True  # type: ignore[attr-defined]
 
     def with_import_failure(self: _QS) -> _QS:
         """
