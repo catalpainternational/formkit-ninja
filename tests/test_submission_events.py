@@ -32,6 +32,7 @@ from formkit_ninja.form_submission.events import (
     apply_changes,
     context,
     diff_fields,
+    event_fits,
     fold,
     fold_versions,
     json_safe,
@@ -557,3 +558,45 @@ def test_fold_starts_from_the_last_reset_not_the_first():
     later = replace(repaired, status=2)
     events = [*submission_events(None, state), reset_event(state), *bad, reset_event(repaired), *submission_events(repaired, later)]
     assert exactly(fold(events)) == exactly(later)
+
+
+def _stored(value):
+    """``value`` with its keys in the order Postgres keeps them: shortest first, then alphabetical."""
+    if isinstance(value, dict):
+        return {k: _stored(value[k]) for k in sorted(value, key=lambda k: (len(k), k))}
+    return [_stored(v) for v in value] if isinstance(value, list) else value
+
+
+@pytest.mark.parametrize("seed", range(300))
+def test_every_event_of_a_complete_history_fits_the_versions_around_it(seed):
+    """The events are made from stored documents but checked against replayed ones, whose keys are in another order."""
+    rng = random.Random(seed)
+    state = _state(_stored(_document(rng)))
+    events = submission_events(None, state)
+    for _ in range(rng.randint(1, 8)):
+        nxt = _next(rng, state)
+        nxt = replace(nxt, fields=_stored(nxt.fields), owner=rng.choice([None, 7, 8]), form_type=rng.choice(["SF_1_1", "SF_1_2"]))
+        events += submission_events(state, nxt)
+        state = nxt
+    versions = fold_versions(events)
+    for (_, before), (event, after) in zip(versions, versions[1:]):
+        assert isinstance(before, SubmissionState) and isinstance(after, SubmissionState)
+        assert event_fits(event, before, after), event
+
+
+def test_answers_removed_inside_a_row_fit_whatever_their_order():
+    row = {"uuid": "r", "a": 1, "b": 2}
+    before = _state({"rows": [row]})
+    after = _state({"rows": [{"uuid": "r"}]})
+    [event] = submission_events(before, after)
+    assert event_fits(event, _state({"rows": [{"b": 2, "a": 1, "uuid": "r"}]}), after)
+    assert not event_fits(event, _state({"rows": [{"uuid": "r", "a": 1}]}), after)
+
+
+def test_an_event_does_not_fit_when_an_earlier_write_was_not_recorded():
+    before = _state({"a": 1, "n": 1})
+    [edit] = submission_events(replace(before, owner=8), replace(before, fields={"a": 2, "n": 1}))
+    assert edit["type"] == SUBMISSION_EDIT and edit["owner"] == 7
+    assert not event_fits(edit, before, replace(before, fields={"a": 2, "n": 1})), "the owner was 8, which no event says"
+    [row_edit] = submission_events(_state({"r": [{"uuid": "x", "n": 5}]}), _state({"r": [{"uuid": "x", "n": True}]}))
+    assert not event_fits(row_edit, _state({"r": [{"uuid": "x", "n": 5}]}), _state({"r": [{"uuid": "x", "n": 1}]})), "1 is not True"
