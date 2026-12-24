@@ -691,6 +691,31 @@ def _events_between(
     return events
 
 
+def _with_sorted_unset(changes: Mapping[str, Any]) -> dict[str, Any]:
+    """``changes`` with its ``unset`` keys, and those of every changed row, in alphabetical order."""
+    rows = {key: {**entry, "changed": {row: _with_sorted_unset(row_changes) for row, row_changes in entry.get("changed", {}).items()}} for key, entry in changes.get("rows", {}).items()}
+    return {**changes, "unset": sorted(changes.get("unset", [])), "rows": rows}
+
+
+def event_fits(event: Mapping[str, Any], before: SubmissionState, after: SubmissionState) -> bool:
+    """Whether going from ``before`` to ``after`` would have recorded just this edit, status, remove or restore event.
+
+    ``after`` is ``before`` with the event applied. The two disagree with the event when a write
+    before it was never recorded: the event says the status was Verified, say, while the events
+    before it say New. A write that leaves no such trace cannot be noticed here.
+    """
+    expected = submission_events(before, after)
+    if not expected:
+        return False
+
+    def content(of: Mapping[str, Any]) -> dict[str, Any]:
+        found = {key: of[key] for key in ("form_type", "owner", "previous_status") if key in of}
+        # Removed keys are listed in the stored document's order, which a replay does not keep.
+        return {**found, "changes": _with_sorted_unset(of.get("changes", {}))}
+
+    return _same(content(expected[0]), content(event))
+
+
 def _check_events(events: list[Mapping[str, Any]], state: SubmissionState | None) -> None:
     """Refuse events of more than one submission, and any whose ``event_format`` is missing or not readable."""
     keys = {event["submission"] for event in events} | ({state.key} if state is not None else set())

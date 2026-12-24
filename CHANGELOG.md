@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The admin's submission event pages say what happened.** The lists of submission events and separated submission events showed only "SubmissionEvent object (166639)", and an event record showed only its raw contents. All three lists now show the time, the action, the submission and its form, newest first, can be filtered by form and date, and can be searched by a submission's key or its first 8 characters, including one that has since been deleted. Opening an event shows each answer it changed, before and after. The event records list also shows who made the change, where the application records that. Searching event records now needs at least the first 8 characters of a key; the middle of one no longer matches.
+
 ## [7.6.0] - 2026-12-22
 
 ### Added

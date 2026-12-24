@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import json
 import logging
 import operator
+import re
+import uuid
+from collections.abc import Sequence
 from functools import reduce
 from typing import Any
 
@@ -12,10 +16,14 @@ import pghistory.admin
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.admin.utils import quote, unquote
+from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.db.models import Q
+from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.http import HttpRequest, HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html, format_html_join
 
 # Import admin modules to register them
 from formkit_ninja import (
@@ -27,6 +35,7 @@ from formkit_ninja import (
     text_keys,
 )
 from formkit_ninja.date_constraints import validate_date_constraints
+from formkit_ninja.form_submission.events import SUBMISSION_CREATE, SUBMISSION_EDIT, SUBMISSION_REMOVE, SUBMISSION_RESET, SUBMISSION_RESTORE, SubmissionState, answer_changes, event_fits, fold_versions
 from formkit_ninja.form_submission.models import (
     Flag,
     SeparatedSubmission,
@@ -1295,32 +1304,300 @@ class SchemaVersionAdmin(admin.ModelAdmin):
 # NOTE: SeparatedSubmission and Submission are imported at the top of the file
 
 
-@admin.register(Submission.pgh_event_model)  # type: ignore[attr-defined]
-class SubmissionEventAdmin(pghistory.admin.EventModelAdmin):
+def _answer_text(value: Any) -> str:
+    """An answer as text: a string as it is, an absent answer as a dash, anything else as JSON."""
+    if value is None:
+        return "-"
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, indent=2, ensure_ascii=False)
+
+
+def _answer_block(value: Any) -> str:
+    return format_html('<pre style="white-space: pre-wrap">{}</pre>', _answer_text(value))
+
+
+def _answer_path_text(path: list[str]) -> str:
+    """``["members", <row uuid>, "name"]`` as "members > row 1A2B3C4D > name": every second part is a row."""
+    return " > ".join(f"row {short_uuid(part)}" if index % 2 else part for index, part in enumerate(path))
+
+
+def _html_table(headings: tuple[str, ...], rows: Sequence[tuple[str, ...]]) -> str:
+    """A table of plain text. Answers are whatever a person typed, so every cell is escaped."""
+    head = format_html_join("", "<th>{}</th>", ((heading,) for heading in headings))
+    body = format_html_join(
+        "",
+        "<tr>{}</tr>",
+        ((format_html_join("", '<td style="white-space: pre-wrap; overflow-wrap: anywhere">{}</td>', ((cell,) for cell in row)),) for row in rows),
+    )
+    return format_html("<table><thead><tr>{}</tr></thead><tbody>{}</tbody></table>", head, body)
+
+
+def _changed_answers(before: Any, after: Any) -> list[tuple[str, str, str]]:
+    """One (answer, before, after) row of text for each answer that differs."""
+    # The columns accept any JSON, and only an object has separate answers to compare.
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        before, after = {"answers": before}, {"answers": after}
+    rows = []
+    for change in answer_changes(before, after):
+        old, new = _answer_text(change["from"]), _answer_text(change["to"])
+        if old == new:
+            # "5" and 5 read the same as text, and the difference is the change.
+            old, new = json.dumps(change["from"], ensure_ascii=False), json.dumps(change["to"], ensure_ascii=False)
+        path = _answer_path_text(change["path"])
+        rows.append((f"{path} (row order)" if change["what"] == "order" else path, old, new))
+    return rows
+
+
+def _answers_table(heading: str, answers: Any) -> str:
+    """Every top-level answer, under ``heading``: for the first or last event of a submission."""
+    stored = answers if isinstance(answers, dict) else {"answers": answers}
+    return format_html("<div><p>{}</p>{}</div>", heading, _html_table(("Answer", "Value"), [(key, _answer_text(value)) for key, value in stored.items()]))
+
+
+def _changes_table(changed: Sequence[tuple[str, str, str]], compared: Sequence[str]) -> str:
+    """The differences; if there are none, a sentence naming what was compared, as other columns may have changed."""
+    if not changed:
+        return f"No difference from the event before in the answers, or in: {', '.join(compared).lower()}."
+    return _html_table(("Changed", "Before", "After"), changed)
+
+
+def _status_text(status: Any) -> str:
+    return str(dict(Submission.Status.choices).get(status, status))
+
+
+def _missing_user(user_id: Any) -> str:
+    return f"user {user_id} (deleted)"
+
+
+class EventTimeFilter(admin.DateFieldListFilter):
+    """The usual date filter, headed "time" like the column rather than "pgh created at"."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.title = "time"
+
+
+class EventPageAdmin(admin.ModelAdmin):
+    """What the admin pages of every kind of submission event share: a list, newest first, that stays quick on a large table."""
+
+    #: When the event was recorded.
+    time_field: str
+    #: The column holding the answers, by far the largest: the list never loads it.
+    answers_column: str
+    #: The indexed columns a UUID typed in the search box is looked up in.
+    uuid_search_fields: tuple[str, ...]
+
+    list_per_page = 50
+    # These tables grow with every save, so the list never counts all of them a second time.
+    show_full_result_count = False
+    ordering = ("-pk",)
+    # Only makes the search box appear; ``get_search_results`` decides what is searched.
+    search_fields = ("form_type",)
+
+    def get_queryset(self, request):
+        queryset = super().get_queryset(request)
+        match = request.resolver_match
+        if match is not None and "object_id" in match.kwargs:
+            return queryset
+        return queryset.defer(self.answers_column)
+
+    def get_search_results(self, request, queryset, search_term):
+        """A UUID, or its first 8 or more characters, finds events through an index; other text, form types starting with it."""
+        term = search_term.strip()
+        digits = term.replace("-", "")
+        if not re.fullmatch(r"[0-9a-fA-F]{8,32}", digits):
+            return queryset.filter(form_type__istartswith=term), False
+        first, last = uuid.UUID(digits.ljust(32, "0")), uuid.UUID(digits.ljust(32, "f"))
+        return queryset.filter(reduce(operator.or_, (Q(**{f"{field}__gte": first, f"{field}__lte": last}) for field in self.uuid_search_fields))), False
+
+    def _history_link(self, key: Any, *, short: bool = False) -> str:
+        """A link to this list, showing only the events of ``key``. Works after ``key`` is deleted."""
+        url = reverse(f"admin:{self.opts.app_label}_{self.opts.model_name}_changelist", current_app=self.admin_site.name)
+        return format_html('<a href="{}?q={}" title="{}">{}</a>', url, key, key, short_uuid(key) if short else key)
+
+    @admin.display(description="Time", ordering="pk")
+    def time(self, obj) -> str:
+        # To the second: one save often records several events within a minute.
+        return timezone.localtime(getattr(obj, self.time_field)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _event_title(event) -> str:
+    """What an event is called on its page: "update of Household 1A2B3C4D"."""
+    return f"{event.pgh_label} of {event.form_type} {short_uuid(event.pgh_obj_id)}"
+
+
+# The event models are generated by pghistory, so there is no class body to name them in;
+# without this each one is "SubmissionEvent object (166639)".
+for _event_model in (Submission.pgh_event_model, SeparatedSubmission.pgh_event_model):  # type: ignore[attr-defined]
+    _event_model.__str__ = _event_title
+
+
+class AnswerEventAdmin(EventPageAdmin, pghistory.admin.EventModelAdmin):
     """
-    Admin for Submission events.
+    The events the database recorded for a submission or a separated submission: a list saying
+    what happened to which one, and a page for each event showing what it changed. Read-only.
     """
 
-    pass
+    #: The columns, besides the answers, whose changes the event page lists.
+    compared_columns: tuple[str, ...] = ("status", "user", "form_type")
+    time_field = "pgh_created_at"
+    answers_column = "fields"
+    uuid_search_fields: tuple[str, ...] = ("pgh_obj_id",)
+
+    # pghistory's own filters stay: its "Events" buttons on other pages link here through them.
+    list_filter = [*pghistory.admin.EventModelAdmin.list_filter, "status", "form_type", ("pgh_created_at", EventTimeFilter)]
+    list_select_related = ("user",)
+
+    @admin.display(description="Action", ordering="pgh_label")
+    def action(self, obj) -> str:
+        return obj.pgh_label
+
+    @admin.display(description="Owner", ordering="user")
+    def owner(self, obj) -> str:
+        """The submission's user, who is not necessarily the person who made this change."""
+        if obj.user_id is None:
+            return "-"
+        try:
+            user = obj.user
+        except django.core.exceptions.ObjectDoesNotExist:
+            user = None
+        # Events outlive the users they name.
+        return str(user) if user is not None else _missing_user(obj.user_id)
+
+    @admin.display(description="All events")
+    def full_history(self, obj) -> str:
+        return self._history_link(obj.pgh_obj_id)
+
+    @admin.display(description="Recorded context")
+    def recorded_context(self, obj) -> str:
+        """What the application attached to the change, such as the user and page, if it does so."""
+        context = obj.pgh_context
+        if context is None or not context.metadata:
+            return "-"
+        return _answer_block(context.metadata)
+
+    @admin.display(description="Answers")
+    def answers(self, obj) -> str:
+        return _answer_block(obj.fields)
+
+    def _column_text(self, obj, column: str) -> str:
+        if column == "status":
+            return obj.get_status_display()
+        if column == "user":
+            return self.owner(obj)
+        field: Any = self.opts.get_field(column)
+        value = getattr(obj, field.attname)
+        return "-" if value is None else str(value)
+
+    def _column_heading(self, column: str) -> str:
+        field: Any = self.opts.get_field(column)
+        return "Owner" if column == "user" else str(field.verbose_name).capitalize()
+
+    def _changed_columns(self, before, after) -> list[tuple[str, str, str]]:
+        changed = []
+        for column in self.compared_columns:
+            field: Any = self.opts.get_field(column)
+            if getattr(before, field.attname) != getattr(after, field.attname):
+                changed.append((self._column_heading(column), self._column_text(before, column), self._column_text(after, column)))
+        return changed
+
+    @admin.display(description="What changed")
+    def what_changed(self, obj) -> str:
+        """This event compared with the one before it for the same object."""
+        if obj.pgh_label in ("insert", "delete"):
+            text = "Created with these answers:" if obj.pgh_label == "insert" else "Deleted. Its last answers were:"
+            return _answers_table(text, obj.fields)
+        previous = self.model._default_manager.filter(pgh_obj_id=obj.pgh_obj_id, pgh_id__lt=obj.pgh_id).order_by("-pgh_id").first()
+        if previous is None:
+            return "No earlier event was recorded, so there is nothing to compare this one with."
+        return _changes_table(self._changed_columns(previous, obj) + _changed_answers(previous.fields, obj.fields), [self._column_heading(column) for column in self.compared_columns])
+
+
+@admin.register(Submission.pgh_event_model)  # type: ignore[attr-defined]
+class SubmissionEventAdmin(AnswerEventAdmin):
+    """Admin for Submission events."""
+
+    compared_columns = ("status", "user", "form_type", "is_active")
+    list_display = ("time", "action", "submission_key", "form_type", "status", "owner", "is_active")
+    search_help_text = "A submission's key (or its first 8 characters), or the start of a form type"
+    fieldsets = (
+        (None, {"fields": ("time", "action", "full_history", "recorded_context")}),
+        ("What changed", {"fields": ("what_changed",)}),
+        ("Stored after this event", {"fields": ("form_type", "status", "owner", "is_active", "created", "updated")}),
+        ("All answers", {"classes": ("collapse",), "fields": ("answers",)}),
+    )
+    readonly_fields = ("time", "action", "full_history", "recorded_context", "what_changed", "owner", "answers")
+
+    @admin.display(description="Submission", ordering="pgh_obj")
+    def submission_key(self, obj) -> str:
+        return self._history_link(obj.pgh_obj_id, short=True)
 
 
 @admin.register(SeparatedSubmission.pgh_event_model)  # type: ignore[attr-defined]
-class SeparatedSubmissionEventAdmin(pghistory.admin.EventModelAdmin):
-    """
-    Admin for SeparatedSubmission events.
-    """
+class SeparatedSubmissionEventAdmin(AnswerEventAdmin):
+    """Admin for SeparatedSubmission events."""
 
-    pass
+    compared_columns = ("status", "user", "form_type", "repeater_key", "repeater_parent", "repeater_rank")
+    uuid_search_fields = ("pgh_obj_id", "submission_id")
+    list_display = ("time", "action", "row_id", "submission_key", "form_type", "repeater_key", "status", "owner")
+    search_help_text = "A row's id or a submission's key (or the first 8 characters), or the start of a form type"
+    fieldsets = (
+        (None, {"fields": ("time", "action", "full_history", "submission_history", "recorded_context")}),
+        ("What changed", {"fields": ("what_changed",)}),
+        ("Stored after this event", {"fields": ("form_type", "status", "owner", "repeater_key", "parent_id", "repeater_rank", "created")}),
+        ("All answers", {"classes": ("collapse",), "fields": ("answers",)}),
+    )
+    readonly_fields = ("time", "action", "full_history", "submission_history", "recorded_context", "what_changed", "owner", "parent_id", "answers")
+
+    @admin.display(description="Row", ordering="pgh_obj")
+    def row_id(self, obj) -> str:
+        return self._history_link(obj.pgh_obj_id, short=True)
+
+    @admin.display(description="Submission", ordering="submission")
+    def submission_key(self, obj) -> str:
+        return self._history_link(obj.submission_id, short=True)
+
+    @admin.display(description="All events of its submission")
+    def submission_history(self, obj) -> str:
+        return self._history_link(obj.submission_id)
+
+    @admin.display(description="Repeater parent")
+    def parent_id(self, obj) -> str:
+        # The id only: the parent row may be gone.
+        return str(obj.repeater_parent_id or "-")
 
 
 @admin.register(SubmissionEventRecord)
-class SubmissionEventRecordAdmin(admin.ModelAdmin):
+class SubmissionEventRecordAdmin(EventPageAdmin):
     """The events the default sink stored. Read-only: the table refuses changes anyway."""
 
-    list_display = ("recorded_at", "type", "form_type", "submission")
-    list_filter = ("type", "form_type")
-    search_fields = ("submission", "event_id")
-    readonly_fields = ("event_id", "type", "submission", "form_type", "occurred_at", "recorded_at", "event")
+    time_field = "recorded_at"
+    answers_column = "event"
+    uuid_search_fields = ("submission", "event_id")
+    #: The parts of a submission's state, besides its answers, whose changes the event page lists.
+    details = {"status": "Status", "owner": "Owner", "form_type": "Form type", "is_active": "Is active"}
+    list_display = ("time", "type", "submission_key", "form_type", "actor")
+    # Sorting by another column would make the database open every event to read its actor.
+    sortable_by = ("time",)
+    list_filter = ("type", "form_type", ("recorded_at", EventTimeFilter))
+    search_help_text = "A submission's key or an event's id (or the first 8 characters), or the start of a form type"
+    fieldsets = (
+        (None, {"fields": ("time", "type", "full_history", "form_type", "recorded_context")}),
+        (
+            "What changed",
+            {
+                "fields": ("what_changed",),
+                "description": "Earlier values are worked out from the events recorded before this one. A write that recorded no event, such as a bulk update, can make them wrong.",
+            },
+        ),
+        ("The event as recorded", {"classes": ("collapse",), "fields": ("event_id", "occurred_at", "recorded_at", "whole_event")}),
+    )
+    readonly_fields = ("time", "type", "full_history", "form_type", "recorded_context", "what_changed", "event_id", "occurred_at", "recorded_at", "whole_event")
+
+    def get_queryset(self, request):
+        # Read by the database, so the list can show it without loading the event.
+        return super().get_queryset(request).annotate(recorded_actor=KeyTextTransform("actor", KeyTransform("context", "event")))
 
     def has_add_permission(self, request):
         return False
@@ -1330,6 +1607,81 @@ class SubmissionEventRecordAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    @admin.display(description="Submission")
+    def submission_key(self, obj) -> str:
+        return self._history_link(obj.submission, short=True)
+
+    @admin.display(description="By")
+    def actor(self, obj) -> str:
+        """Who the application said made the change, if it said."""
+        return obj.recorded_actor or "-"
+
+    @admin.display(description="All events")
+    def full_history(self, obj) -> str:
+        return self._history_link(obj.submission)
+
+    @admin.display(description="Recorded context")
+    def recorded_context(self, obj) -> str:
+        return _answer_block(obj.event.get("context") or None)
+
+    @admin.display(description="Event")
+    def whole_event(self, obj) -> str:
+        return _answer_block(obj.event)
+
+    @admin.display(description="What changed")
+    def what_changed(self, obj) -> str:
+        """The submission just before this event compared with just after it, worked out from its events so far."""
+        events = SubmissionEventRecord.objects.filter(submission=obj.submission, pk__lte=obj.pk).order_by("pk").values_list("event", flat=True)
+        try:
+            states = [state for _event, state in fold_versions(events)]
+        except ValueError:
+            # The history starts part-way through, or a write in it was never recorded in a way the replay trips on.
+            return self._own_changes(obj.event)
+        after = states[-1]
+        before = states[-2] if len(states) > 1 else None
+        if isinstance(after, SubmissionState) and before is None:
+            return _answers_table("Created with these answers:" if obj.type == SUBMISSION_CREATE else "First recorded with these answers:", after.fields)
+        if after is None and isinstance(before, SubmissionState):
+            return _answers_table("Deleted. Its last recorded answers were:", before.fields)
+        if not isinstance(before, SubmissionState) or not isinstance(after, SubmissionState):
+            return self._own_changes(obj.event)
+        if obj.type != SUBMISSION_RESET and not event_fits(obj.event, before, after):
+            return self._own_changes(obj.event)
+        details = [
+            (heading, self._detail_text(name, getattr(before, name)), self._detail_text(name, getattr(after, name)))
+            for name, heading in self.details.items()
+            if getattr(before, name) != getattr(after, name)
+        ]
+        return _changes_table(details + _changed_answers(before.fields, after.fields), list(self.details.values()))
+
+    @staticmethod
+    def _detail_text(name: str, value: Any) -> str:
+        if name == "status":
+            return _status_text(value)
+        if name == "owner" and value is not None:
+            return str(get_user_model()._base_manager.filter(pk=value).first() or _missing_user(value))
+        return "-" if value is None else str(value)
+
+    def _own_changes(self, event: dict[str, Any]) -> str:
+        """What the event says by itself, when the submission before it is not known: new values, but not old ones."""
+        rows = [(key, _answer_text(value)) for key, value in event.get("fields", {}).items()]
+        changes = event.get("changes", {})
+        rows += [(key, _answer_text(value)) for key, value in changes.get("set", {}).items()]
+        rows += [(key, "(cleared)") for key in changes.get("unset", [])]
+        rows += [(f"{key} (row changes)", _answer_text(value)) for key, value in changes.get("rows", {}).items()]
+        if "previous_status" in event:
+            rows.append(("Status before", _status_text(event["previous_status"])))
+        rows += [(heading, self._detail_text(name, event[name])) for name, heading in self.details.items() if name in event and name != "form_type"]
+        if event["type"] in (SUBMISSION_REMOVE, SUBMISSION_RESTORE):
+            rows.append((self.details["is_active"], str(event["type"] == SUBMISSION_RESTORE)))
+        if event["type"] == SUBMISSION_EDIT and not rows:
+            # An edit that carries nothing else was recorded because the form type changed.
+            rows.append((self.details["form_type"], event["form_type"]))
+        note = "The events before this one are incomplete, so earlier values are not known."
+        if not rows:
+            return note
+        return format_html("<div><p>{} This event itself recorded:</p>{}</div>", note, _html_table(("Changed", "After"), rows))
 
 
 class SeparatedSubmissionForm(forms.ModelForm):
