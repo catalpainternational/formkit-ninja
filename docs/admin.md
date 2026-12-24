@@ -78,5 +78,16 @@ I can check that I can fetch it from the API at
 
 `http://localhost:8002/api/formkit/node/b0fc2155-8bb1-419c-b628-0dc994226403`
 
+## Seeing What Happened to a Submission
 
+Three pages list what happened, newest first:
 
+ - **Submission event records**: the events the library records on each save and delete, if your application keeps them in the library's own table (the default).
+ - **Submission events**: every time a submission's row was created (`insert`), changed (`update`) or deleted (`delete`) in the database.
+ - **Separated submission events**: the same, for the rows a submission is split into.
+
+On each of them:
+
+ - Click the submission's short key in a row, or search for the key or its first 8 characters, to see only that submission's events. This works after the submission is deleted.
+ - Click the time to open an event. "What changed" lists each answer and detail that differs from before, with its old and new value. Event records work out the old values from the events before. If those are missing, as for a submission older than event recording, or contradict this one, because a write such as a bulk update recorded none, the page shows only what the event itself recorded and says so; some such writes leave no trace, and then an old value can be wrong.
+ - "Owner" is the submission's user, who may not be the person who made the change. Event records show that person under "By" if your application records the change inside `context(actor=...)`. The other two show them under "Recorded context" if it uses pghistory's middleware.
