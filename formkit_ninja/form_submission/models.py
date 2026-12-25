@@ -200,8 +200,8 @@ class Submission(models.Model):
 
         The row is read back after the write and compared with ``state`` as JSON, so 1, 1.0 and
         ``True`` are different answers. If they differ (an empty answer was dropped, a row had no
-        ``uuid``, the normaliser changed an answer or its type, the key was not in its canonical
-        form), the write is rolled back and ``ValueError`` is raised: the stored submission would no
+        ``uuid``, the normaliser or a ``pre_save`` receiver changed an answer or its type, the key
+        was not in its canonical form), the write is rolled back and ``ValueError`` is raised: the stored submission would no
         longer be the fold of the log. Fold events of stored answers, not answers as the form sent
         them. ``ValueError`` is raised too when this submission is already being recorded by a
         ``save()`` or ``delete()`` further up the stack, which would otherwise record this write as
@@ -221,7 +221,8 @@ class Submission(models.Model):
                 rows = cls.objects.using(using)
                 sub = rows.select_for_update().filter(pk=state.key).first() or cls(pk=state.key)
                 sub.form_type = state.form_type
-                sub.fields = state.fields
+                # A copy: a receiver that edits the answers in place must not edit what they are compared with.
+                sub.fields = deepcopy(state.fields)
                 sub.status = state.status
                 sub.is_active = state.is_active
                 sub.user_id = state.owner
