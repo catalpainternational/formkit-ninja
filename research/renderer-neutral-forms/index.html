@@ -1,0 +1,1894 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://catalpainternational.github.io/formkit-ninja/research/renderer-neutral-forms/">
+      
+      
+      
+      
+        <link rel="prev" href="../../database_code_generation/">
+      
+      
+        <link rel="next" href="../finding-a-form/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Renderer-neutral forms (research) - Formkit-Ninja</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="purple">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Formkit-Ninja" class="md-header__button md-logo" aria-label="Formkit-Ninja" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Formkit-Ninja
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Renderer-neutral forms (research)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="lime"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../whats_new/" class="md-tabs__link">
+        
+  
+  What's new in 7.3
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../changelog/" class="md-tabs__link">
+        
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../submission_architecture/" class="md-tabs__link">
+          
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../feature_matrix/" class="md-tabs__link">
+          
+  
+  Features
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../public-api/" class="md-tabs__link">
+          
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Formkit-Ninja" class="md-nav__button md-logo" aria-label="Formkit-Ninja" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    Formkit-Ninja
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../whats_new/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What's new in 7.3
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Architecture
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../submission_architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Submission Pipeline
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../code_generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Code Generation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../database_code_generation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Database Config
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Renderer-neutral forms (research)
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Renderer-neutral forms (research)
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Comparison
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-standards-in-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. The standards in detail
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. The standards in detail">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-hl7-fhir-r5-questionnaire-and-sdc" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.1 HL7 FHIR R5 Questionnaire and SDC
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-odk-xforms-and-xlsform" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.2 ODK XForms and XLSForm
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-surveyjs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.3 SurveyJS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-json-forms-and-react-jsonschema-form" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.4 JSON Forms and react-jsonschema-form
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35-formio" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.5 Form.io
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#36-json-logic-as-a-portable-expression-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3.6 JSON Logic as a portable expression format
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-tanstack-form-vue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. TanStack Form (Vue)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-plain-html-form" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. Plain HTML form
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-gaps-in-formkit-ninjas-vocabulary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. Gaps in formkit-ninja's vocabulary
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-recommendations-opinion-not-fact" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Recommendations (opinion, not fact)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Sources
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../finding-a-form/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How a renderer finds a form (research)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Features
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Features
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../feature_matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Feature Matrix
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../inputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Inputs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Options
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Admin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../public-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  What is public
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Classes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+
+<h1 id="renderer-neutral-forms-what-other-standards-do-and-what-a-second-renderer-needs">Renderer-neutral forms: what other standards do, and what a second renderer needs</h1>
+<p>Research note, 2026-12-16. Background is issue catalpainternational/formkit-ninja#124: a stored form still carries FormKit code, so only
+FormKit (Vue) can show it. Release 7.1.0 moved five concerns into structured fields
+(<code>docs/structured_schema.md</code>). This note compares those fields with six other form standards. It then
+asks what a TanStack Form (Vue) renderer, or a plain HTML form, would need from a stored form.</p>
+<p>Versions read: HL7 FHIR R5 5.0.0, SDC IG 4.0.0 (STU4), FHIR Extensions Pack 5.4.1, ODK XForms spec
+1.0.0 (2019-11-11) with the current ODK docs, SurveyJS <code>survey-core</code> 3.3.1 (npm, 2026-12-08), JSON
+Forms 3.9.0, react-jsonschema-form 6.11.1 (7.0.0-beta.4 also out), formio.js <code>master</code>
+(<code>@formio/js</code> 5.1.0-dev.2, <code>@formio/core</code> 2.5.1-rc.6, so no released version was checked), JSON
+Schema 2020-12, JSON Logic (jsonlogic.com), and <code>@tanstack/vue-form</code> / <code>@tanstack/form-core</code> 1.33.6
+(npm, published 2026-11-26; source read at TanStack/form <code>main</code> 13b8412, 2026-12-10). Statements about
+formkit-ninja come from reading this repository at the start of branch <code>docs/renderer-neutral-research</code>
+(based on 5e84ed5).</p>
+<h2 id="1-summary">1. Summary</h2>
+<p>Every standard keeps a form's behaviour as data next to each field, and the patterns are the same
+across them. A field has a show/hide rule. A choice field refers to a named option list, and a filter
+on that list makes a cascade. Words are either translation keys or per-language maps. A calculated
+value is set on the field that receives it. A repeating group is an array of rows, and a rule inside a
+row can refer to its own row. Validation rules are named and each carries its own message. A version
+of the form is stamped on every set of answers. For conditions, the standards that are built to be
+portable (FHIR, JSON Forms, Form.io) all offer a small closed vocabulary of conditions. Almost all of
+them also offer an expression language for the cases that vocabulary cannot express. formkit-ninja's structured fields follow these patterns
+already. What is missing is mostly small: "any" as well as "all", comparisons such as greater than,
+conditions that refer to a field in the same repeater row, a rule for what happens to a hidden field's
+answer, and validation and calculations stored as data rather than as FormKit strings and client
+helper names. The gap that mattered most when this note was written, that the read API served only
+the compiled FormKit output, has since been closed: a form can now be read as structured data
+(<code>form/{ref}/structured</code>, <code>docs/structured_schema.md</code>).</p>
+<p>TanStack Form (Vue) is a realistic first renderer if its scope is kept small. It provides the hard
+parts that a library should own: nested and array answer state, repeater operations, validation timing
+(on change, on blur, on submit, async), standard validation-schema support, and listeners for linked
+fields. It does not render anything from a schema, and nobody publishes a schema-driven layer for its
+Vue adapter. The renderer would therefore be our own recursive component. That component maps each
+field type to a widget, checks <code>visible_when</code>, loads option lists, resolves translation keys and turns
+our validation rules into validator functions. For forms without repeaters and calculations this is a
+few hundred lines of
+code (inferred, not built). Repeaters, calculations and clearing hidden answers each add a clear but
+separate piece of work. A plain HTML form covers required, limits, patterns and fixed option lists
+natively, but every condition, cascade, calculation and repeater needs script.</p>
+<h2 id="2-comparison">2. Comparison</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>formkit-ninja today</th>
+<th>FHIR R5 + SDC</th>
+<th>ODK XLSForm / XForms</th>
+<th>SurveyJS</th>
+<th>JSON Forms / RJSF</th>
+<th>Form.io</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Visibility</td>
+<td><code>visible_when</code>: list, all must hold; <code>answered</code>, <code>equals</code>, <code>not_equals</code>, <code>source_not_empty</code></td>
+<td><code>enableWhen</code> list (<code>exists = != &gt; &lt; &gt;= &lt;=</code>) + <code>enableBehavior</code> all/any; <code>enableWhenExpression</code> (FHIRPath)</td>
+<td><code>relevant</code> XPath expression</td>
+<td><code>visibleIf</code>/<code>enableIf</code>/<code>requiredIf</code> expressions</td>
+<td>JSON Forms <code>rule</code> SHOW/HIDE/ENABLE/DISABLE with schema, LEAF, AND/OR conditions; RJSF only schema <code>dependencies</code>/<code>if-then-else</code></td>
+<td><code>conditional</code>: simple <code>{conjunction, conditions[{component, operator, value}]}</code> or JSON Logic or JS</td>
+</tr>
+<tr>
+<td>2. Option lists</td>
+<td><code>option_group</code> inline, or <code>option_source</code> reference (<code>ida</code>, <code>locations</code>, <code>named</code>) with field-ref filters; options resolved by the consumer</td>
+<td><code>answerOption</code>, <code>answerValueSet</code> (canonical), <code>answerExpression</code>; cascade by expression on the value set</td>
+<td><code>choices</code> sheet <code>list_name</code>; <code>choice_filter</code>; <code>select_one_from_file</code></td>
+<td><code>choices</code>, <code>choicesByUrl</code> with <code>{field}</code> in URL, <code>choicesFromQuestion</code>, <code>choicesVisibleIf</code></td>
+<td><code>enum</code> / <code>oneOf {const, title}</code>; no remote source</td>
+<td><code>dataSrc</code> values/url/resource/custom; <code>refreshOn</code> for cascades</td>
+</tr>
+<tr>
+<td>3. Translations</td>
+<td><code>text_keys</code>: key + optional context; catalogs on the client</td>
+<td><code>translation</code> extension on every string (<code>lang</code>, <code>content</code>)</td>
+<td><code>label::Language (code)</code> columns; XForms <code>itext</code></td>
+<td>per-string locale map <code>{"default", "fr"}</code></td>
+<td>JSON Forms <code>i18n</code> key + <code>translate()</code>; RJSF none built in (not verified)</td>
+<td>renderer <code>i18n</code> map keyed by the English text</td>
+</tr>
+<tr>
+<td>4. Date limits / constraints</td>
+<td><code>date_constraints</code>: min/max = a sibling field; <code>min</code>/<code>max</code>/<code>step</code> columns</td>
+<td><code>minValue</code>/<code>maxValue</code> extensions, dynamic via <code>cqf-expression</code></td>
+<td><code>constraint</code> expression (<code>. &gt;= ${start}</code>, <code>today()</code>)</td>
+<td><code>min</code>/<code>max</code>, <code>minValueExpression</code>/<code>maxValueExpression</code></td>
+<td>JSON Schema <code>minimum</code>/<code>maximum</code>; <code>format: date</code> is an annotation only</td>
+<td><code>datePicker.minDate/maxDate</code>; <code>validate.min/max</code></td>
+</tr>
+<tr>
+<td>5. Calculated values</td>
+<td><code>calculation</code>: names a client helper run <code>onChange</code> of the source field</td>
+<td><code>calculatedExpression</code>, <code>initialExpression</code>, <code>variable</code> (FHIRPath) on the target</td>
+<td><code>calculate</code> row + <code>calculation</code> expression; <code>trigger</code></td>
+<td><code>calculatedValues</code>, <code>expression</code> question, <code>setValueExpression</code></td>
+<td>none</td>
+<td><code>calculateValue</code> (JS string)</td>
+</tr>
+<tr>
+<td>6. Repeating groups</td>
+<td>FormKit <code>repeater</code> node, <code>min</code>/<code>max</code>; <code>per_index</code> only on option-source field refs</td>
+<td><code>repeats</code> on a group, <code>minOccurs</code>/<code>maxOccurs</code></td>
+<td><code>begin_repeat</code>, <code>repeat_count</code>, relative paths, <code>indexed-repeat()</code></td>
+<td><code>paneldynamic</code> / <code>matrixdynamic</code>, <code>{panel.q}</code> refs</td>
+<td>JSON Schema <code>type: array</code> + <code>items</code></td>
+<td>DataGrid / EditGrid; conditions see <code>row</code></td>
+</tr>
+<tr>
+<td>7. Validation + messages</td>
+<td>FormKit <code>validation</code> string in node JSON (e.g. 5 rule names in live forms); messages via <code>text_keys.messages</code>; server <code>validators</code> strings for code generation</td>
+<td><code>required</code>, <code>maxLength</code>, <code>targetConstraint {key, severity, expression, human}</code></td>
+<td><code>constraint</code> + <code>constraint_message</code>, <code>required_message</code></td>
+<td><code>validators [{type, text, ...}]</code></td>
+<td>JSON Schema keywords + ajv; messages via <code>translateError</code> / <code>ajv-errors</code></td>
+<td><code>validate {required, pattern, custom, json, customMessage}</code></td>
+</tr>
+<tr>
+<td>8. Versioning</td>
+<td><code>SchemaVersion</code> per form type (integer, minted by a migration or a design save); each submission event carries <code>schema_version</code></td>
+<td><code>url</code> + <code>version</code>; response cites <code>questionnaire</code> canonical, <code>url\|version</code></td>
+<td>settings <code>version</code>; stamped on the submission's root</td>
+<td>none in the form JSON</td>
+<td>none beyond <code>$id</code></td>
+<td>form revisions; submission carries <code>_fvid</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-the-standards-in-detail">3. The standards in detail</h2>
+<h3 id="31-hl7-fhir-r5-questionnaire-and-sdc">3.1 HL7 FHIR R5 Questionnaire and SDC</h3>
+<p>FHIR is the most thorough standard. Its main lesson is that a small closed condition vocabulary
+covers most needs, and an expression language sits alongside it only as an escape hatch.</p>
+<ol>
+<li><strong>Visibility.</strong> <code>item.enableWhen</code> holds <code>question</code> (a linkId), <code>operator</code> and <code>answer[x]</code>. The
+   operators are exactly <code>exists | = | != | &gt; | &lt; | &gt;= | &lt;=</code>, and <code>exists</code> takes a boolean answer
+   (<a href="https://hl7.org/fhir/R5/questionnaire-definitions.html#Questionnaire.item.enableWhen">R5 Questionnaire.item.enableWhen</a>).
+   <code>item.enableBehavior</code> is <code>all | any</code> and must be given when there is more than one condition
+   (<a href="https://hl7.org/fhir/R5/questionnaire-definitions.html#Questionnaire.item.enableBehavior">R5 enableBehavior</a>).
+   <code>item.disabledDisplay</code> is <code>hidden | protected</code> (new in R5)
+   (<a href="https://hl7.org/fhir/R5/questionnaire-definitions.html#Questionnaire.item.disabledDisplay">R5 disabledDisplay</a>).
+   SDC adds <code>enableWhenExpression</code> (FHIRPath or CQL) for and/or/not logic. It cannot be combined
+   with <code>enableWhen</code>, and the IG says to prefer <code>enableWhen</code> when it is enough
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/expressions.html#enableWhenExpression">SDC expressions</a>).
+   For hidden items, "no answers are stored for non-enabled content"
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/behavior.html#enableWhen">SDC behavior</a>).
+   <strong>Repeaters:</strong> <code>enableWhen.question</code> refers to "the nearest question occurrence reachable by
+   tracing first the 'ancestor' axis and then the 'preceding' axis and then the 'following' axis".
+   Several equally near matches, as with a question in a separate repeating group, are an error, and
+   the spec points to <code>enableWhenExpression</code> for that case
+   (<a href="https://hl7.org/fhir/R5/questionnaire-definitions.html#Questionnaire.item.enableWhen.question">R5 enableWhen.question</a>).
+   In practice, a condition inside a repeating group refers to its own row by default.</li>
+<li><strong>Option lists.</strong> <code>answerOption</code> holds an inline list. <code>answerValueSet</code> refers to a named,
+   versionable list by canonical URL. The two cannot both be set (rule que-4,
+   <a href="https://hl7.org/fhir/R5/questionnaire-definitions.html#Questionnaire.item.answerValueSet">R5</a>).
+   SDC adds <code>answerExpression</code>, which computes the list
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/expressions.html#answerExpression">SDC</a>). It also adds a
+   <code>cqf-expression</code> on <code>answerValueSet</code> that picks the value set from earlier answers, which is the
+   official cascade
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/behavior.html#answerValueSetExpression">SDC behavior</a>), and
+   <code>answerOptionsToggleExpression</code>, which enables or disables listed options
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/expressions.html#answerOptionToggleExpression">SDC</a>).</li>
+<li><strong>Translations.</strong> The <code>translation</code> extension (<code>lang</code>, <code>content</code>) can go on any string or
+   markdown and repeats once per language
+   (<a href="https://hl7.org/fhir/extensions/en/StructureDefinition-translation.html">extension</a>). So the
+   words travel inside the form rather than as keys.</li>
+<li><strong>Limits.</strong> The <code>minValue</code> and <code>maxValue</code> extensions apply to dates, times and numbers. With
+   <code>cqf-expression</code> the limit can be dynamic, and the spec's example is "today() - 18 years"
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/behavior.html#minValue">SDC behavior#minValue</a>). Other
+   limits are <code>maxLength</code>, <code>minLength</code>, <code>maxDecimalPlaces</code>, and <code>minQuantity</code>/<code>maxQuantity</code>. The
+   <code>regex</code> extension is deprecated in favour of <code>targetConstraint</code>, because a constraint carries a
+   human-readable message
+   (<a href="https://hl7.org/fhir/extensions/en/StructureDefinition-regex.html">regex</a>).</li>
+<li><strong>Calculations.</strong> <code>calculatedExpression</code> recalculates continuously, and once a user edits the
+   value it SHOULD stop changing. <code>initialExpression</code> runs once. A named <code>variable</code> works on the
+   form or on a field. All of these are FHIRPath placed on the <strong>target</strong> field
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/expressions.html#calculatedExpression">SDC expressions</a>).
+   FHIRPath has <code>sum()</code>, <code>count()</code>, <code>min()</code>, <code>max()</code> and <code>avg()</code>.</li>
+<li><strong>Repeating groups.</strong> <code>item.repeats</code> on a group stores each row as a separate response item
+   with the same linkId. <code>minOccurs</code> and <code>maxOccurs</code> are extensions
+   (<a href="https://hl7.org/fhir/uv/sdc/STU4/en/behavior.html#repeats">SDC behavior#repeats</a>).</li>
+<li><strong>Validation.</strong> <code>targetConstraint</code> holds <code>key</code>, <code>severity</code> (error | warning), <code>expression</code> and
+   <code>human</code> (the message)
+   (<a href="https://hl7.org/fhir/extensions/en/StructureDefinition-targetConstraint.html">extension</a>).
+   <code>required</code> is a core element.</li>
+<li><strong>Versioning.</strong> A form has <code>Questionnaire.url</code> plus <code>version</code>; R5 adds <code>versionAlgorithm[x]</code>.
+   A response's <code>QuestionnaireResponse.questionnaire</code> is a canonical reference, which can pin a
+   version as <code>url|version</code>
+   (<a href="https://hl7.org/fhir/R5/references.html#canonical">R5 references</a>;
+   <a href="https://hl7.org/fhir/R5/questionnaireresponse-definitions.html#QuestionnaireResponse.questionnaire">QuestionnaireResponse</a>).
+   An explicit rule that a response SHOULD pin the version: (not verified).</li>
+</ol>
+<h3 id="32-odk-xforms-and-xlsform">3.2 ODK XForms and XLSForm</h3>
+<p>ODK is the field-survey standard closest to our domain. It stores everything as XPath expressions in
+spreadsheet columns.</p>
+<ol>
+<li><strong>Visibility.</strong> The <code>relevant</code> column takes an XPath boolean
+   (<a href="https://docs.getodk.org/form-logic/#conditionally-showing-questions">ODK form logic</a>). When it
+   is false, the node and its children are <strong>dropped from the submission</strong>
+   (<a href="https://getodk.github.io/xforms-spec/#bind-attributes">XForms spec, bind attributes</a>). Fields
+   are referred to as <code>${name}</code>, <code>.</code> (this field) and <code>..</code> (the parent group or repeat row), with
+   relative paths and predicates
+   (<a href="https://docs.getodk.org/form-logic/#variables">ODK variables</a>,
+   <a href="https://docs.getodk.org/form-logic/#advanced-xpath-paths">advanced paths</a>). Inside a repeat,
+   <code>${name}</code> resolves to the same row, and <code>current()</code> and <code>position(..)</code> reach other rows
+   (<a href="https://getodk.github.io/xforms-spec/#fn:current">xforms-spec current()</a>;
+   <a href="https://docs.getodk.org/form-logic/#dynamic-defaults-in-repeats">dynamic defaults in repeats</a>).
+   Operators are <code>and or = != &lt; &gt; &lt;= &gt;=</code>, and functions include <code>selected()</code>, <code>count-selected()</code>,
+   <code>not()</code>, <code>if()</code> and <code>coalesce()</code>
+   (<a href="https://docs.getodk.org/form-operators-functions/">operators and functions</a>).</li>
+<li><strong>Option lists.</strong> A <code>choices</code> sheet groups options by <code>list_name</code>, and a field says
+   <code>select_one &lt;list_name&gt;</code>. <code>choice_filter</code> is an expression over the option list's own columns,
+   e.g. <code>category=${job_category}</code>, and it is how cascades are built
+   (<a href="https://docs.getodk.org/form-logic/#filtering-options-in-select-questions">filtering options</a>).
+   Large lists come from an attached file: <code>select_one_from_file x.csv</code>, with extra CSV columns
+   usable in <code>choice_filter</code>
+   (<a href="https://docs.getodk.org/form-datasets/#building-selects-from-csv-files">form datasets</a>).
+   <strong>This is the same shape as our <code>option_source</code> with an <code>ida</code> filter.</strong></li>
+<li><strong>Translations.</strong> Columns are named <code>label::English (en)</code>, and the same goes for hint,
+   <code>constraint_message</code> and <code>required_message</code>. There is no fallback: an empty cell shows nothing
+   (<a href="https://docs.getodk.org/form-language/">form language</a>). In XForms the words become <code>itext</code>
+   entries referred to by id (<a href="https://getodk.github.io/xforms-spec/#languages">xforms-spec languages</a>).</li>
+<li><strong>Limits.</strong> <code>constraint</code> is an expression, e.g. <code>. &gt;= ${start}</code> or <code>. &lt;= today()</code>, and it is not
+   checked on an empty answer
+   (<a href="https://docs.getodk.org/form-logic/#validating-and-restricting-responses">validating responses</a>).</li>
+<li><strong>Calculations.</strong> A <code>calculate</code> row with a <code>calculation</code> expression is a hidden field that is
+   saved. <code>trigger</code> limits recalculation to named source fields
+   (<a href="https://docs.getodk.org/form-logic/#calculations">calculations</a>;
+   <a href="https://docs.getodk.org/form-logic/#multiple-triggers">triggers</a>).</li>
+<li><strong>Repeating groups.</strong> <code>begin_repeat</code> / <code>end_repeat</code>, with <code>repeat_count</code> and <code>indexed-repeat()</code>
+   (<a href="https://docs.getodk.org/form-logic/#repeating-questions">repeats</a>). Lowering <code>repeat_count</code> does
+   not delete data.</li>
+<li><strong>Validation.</strong> <code>constraint</code> + <code>constraint_message</code>, and <code>required</code> + <code>required_message</code>. Both
+   messages can be translated.</li>
+<li><strong>Versioning.</strong> The settings sheet has <code>form_id</code> and <code>version</code>. The version is stamped on the
+   submission's root element and "tells the receiving server how to process the submission"
+   (<a href="https://getodk.github.io/xforms-spec/#primary-instance">xforms-spec primary instance</a>). In ODK
+   Central, each publish needs a new version. Fields can be added or removed, but a field's type
+   cannot change except to text, and a rename counts as a removal plus an addition
+   (<a href="https://docs.getodk.org/central-forms/#updating-forms-to-a-new-version">Central forms</a>).</li>
+</ol>
+<h3 id="33-surveyjs">3.3 SurveyJS</h3>
+<p>SurveyJS uses an expression language throughout and has the richest built-in behaviour. It is also
+the least portable: only its own library evaluates its expressions.</p>
+<ol>
+<li><strong>Visibility.</strong> <code>visibleIf</code>, <code>enableIf</code> and <code>requiredIf</code> take an expression string
+   (<a href="https://surveyjs.io/form-library/documentation/api-reference/question#visibleIf">question API</a>).
+   Operators are <code>empty</code>, <code>notempty</code>, <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>contains</code>, <code>notcontains</code>,
+   <code>anyof</code>, <code>noneof</code>, <code>allof</code>, <code>and</code>, <code>or</code> and <code>!</code>, and custom functions can be registered
+   (<a href="https://surveyjs.io/form-library/documentation/design-survey/conditional-logic">conditional logic</a>).
+   <strong>Repeaters:</strong> <code>{panel.q}</code> is a sibling in the same dynamic-panel row, <code>{prevPanel.q}</code> is the row
+   before, <code>{q}</code> is top level, and <code>{row.q}</code> is the matrix form.</li>
+<li><strong>Option lists.</strong> <code>choices</code> items can carry their own <code>visibleIf</code>. <code>choicesByUrl</code> cascades
+   through a <code>{field}</code> placeholder in the URL
+   (<a href="https://surveyjs.io/form-library/documentation/api-reference/choicesrestful">choicesByUrl</a>).
+   <code>choicesFromQuestion</code> copies choices from another field, and <code>choicesVisibleIf</code> filters with
+   <code>{item}</code> (<a href="https://surveyjs.io/form-library/documentation/api-reference/questionselectbase#choicesVisibleIf">select base</a>).</li>
+<li><strong>Translations.</strong> Any string can be a locale map <code>{"default": "...", "fr": "..."}</code>, which falls
+   back to <code>default</code> (<a href="https://surveyjs.io/form-library/documentation/survey-localization">localization</a>).</li>
+<li><strong>Limits.</strong> <code>min</code> and <code>max</code> hold fixed values, and <code>minValueExpression</code> / <code>maxValueExpression</code>
+   compute them (e.g. <code>today(-1)</code>)
+   (<a href="https://surveyjs.io/form-library/documentation/api-reference/text-entry-question-model#minValueExpression">text entry</a>).</li>
+<li><strong>Calculations.</strong> <code>calculatedValues [{name, expression, includeIntoResult}]</code>, an <code>expression</code>
+   question, <code>setValueExpression</code> and <code>triggers</code>
+   (<a href="https://surveyjs.io/form-library/documentation/api-reference/question#setValueExpression">question#setValueExpression</a>;
+   <a href="https://surveyjs.io/form-library/documentation/api-reference/expression-model#expression">expression model</a>).</li>
+<li><strong>Repeating groups.</strong> <code>paneldynamic</code> with <code>templateElements</code>, <code>minPanelCount</code> and
+   <code>maxPanelCount</code>. Its answer is an array of objects
+   (<a href="https://surveyjs.io/form-library/documentation/api-reference/dynamic-panel-model#templateElements">dynamic panel</a>).</li>
+<li><strong>Validation.</strong> <code>validators: [{type, text, ...}]</code> with the types <code>numeric</code>, <code>text</code>, <code>regex</code>,
+   <code>email</code>, <code>expression</code> and <code>answercount</code>; <code>text</code> is the message
+   (<a href="https://surveyjs.io/form-library/documentation/data-validation#built-in-client-side-validators">data validation</a>).</li>
+<li><strong>Versioning.</strong> The form JSON has no version property, measured by a grep of <code>survey.ts</code>.
+   Answers are plain JSON keyed by question name, and any link to a form version is left to the host.</li>
+</ol>
+<h3 id="34-json-forms-and-react-jsonschema-form">3.4 JSON Forms and react-jsonschema-form</h3>
+<p>Both libraries store the answer shape as JSON Schema. JSON Forms adds a separate UI schema for layout
+and show/hide rules.</p>
+<ol>
+<li><strong>Visibility.</strong> A JSON Forms <code>rule: {effect, condition}</code> has the effects <code>SHOW</code>, <code>HIDE</code>,
+   <code>ENABLE</code> and <code>DISABLE</code> (<a href="https://jsonforms.io/docs/uischema/rules#rule-effect">rules</a>). The
+   source also has <code>READONLY</code>/<code>WRITABLE</code> and the condition kinds <code>SchemaBased {scope, schema}</code>,
+   <code>LEAF {scope, expectedValue}</code>, <code>AND</code>/<code>OR {conditions}</code> and a JS-function kind
+   (<a href="https://github.com/eclipsesource/jsonforms/blob/master/packages/core/src/models/uischema.ts">uischema.ts</a>).
+   The docs page describes only the schema-based kind. A schema-based condition reuses JSON Schema
+   as the condition language, e.g. <code>{"scope": "#/properties/x", "schema": {"const": "yes"}}</code>. By
+   default a missing value passes; <code>failWhenUndefined</code> changes that
+   (<a href="https://jsonforms.io/docs/uischema/rules#rule-condition">rule condition</a>). RJSF has no
+   show/hide rule; conditional fields come from schema <code>dependencies</code>, <code>dependentSchemas</code> or <code>oneOf</code>
+   (<a href="https://rjsf-team.github.io/react-jsonschema-form/docs/json-schema/dependencies#schema-dependencies">RJSF dependencies</a>).
+   JSON Schema 2020-12 itself has <code>if</code>/<code>then</code>/<code>else</code> and <code>dependentSchemas</code>
+   (<a href="https://json-schema.org/draft/2020-12/json-schema-core#section-10.2.2.1">core §10.2.2</a>).</li>
+<li><strong>Option lists.</strong> <code>enum</code>, or <code>oneOf: [{const, title}]</code>
+   (<a href="https://jsonforms.io/docs/multiple-choice">JSON Forms multiple choice</a>;
+   <a href="https://rjsf-team.github.io/react-jsonschema-form/docs/json-schema/single#custom-labels-for-enum-fields">RJSF enum labels</a>).
+   Neither has a built-in remote or cascading source (not verified beyond those pages).</li>
+<li><strong>Translations.</strong> The JSON Forms renderer takes <code>i18n: {locale, translate, translateError}</code>.
+   Keys come from an <code>i18n</code> property on the element, or default to the property path, e.g.
+   <code>&lt;key&gt;.label</code> and <code>&lt;key&gt;.error.&lt;keyword&gt;</code>
+   (<a href="https://jsonforms.io/docs/i18n">JSON Forms i18n</a>). This is the same "keys in the form,
+   catalogs in the app" model as our <code>text_keys</code>. RJSF i18n: (not verified; docs page 404).</li>
+<li><strong>Limits.</strong> JSON Schema <code>minimum</code>, <code>maximum</code>, <code>minLength</code> and <code>pattern</code>
+   (<a href="https://json-schema.org/draft/2020-12/json-schema-validation#section-6.2.2">validation spec §6</a>).
+   <code>format: "date"</code> is only an annotation by default; checking it is optional
+   (<a href="https://json-schema.org/draft/2020-12/json-schema-validation#section-7.2.1">§7.2</a>). Date limits
+   (<code>formatMinimum</code>) are an ajv extension, not part of the standard
+   (<a href="https://github.com/ajv-validator/ajv-formats">ajv-formats</a>).</li>
+<li><strong>Calculations.</strong> None in either (not verified beyond the docs read).</li>
+<li><strong>Repeating groups.</strong> <code>type: array</code> with <code>items</code>. A JSON Forms array control takes
+   <code>options.detail</code>, a UI schema for each row
+   (<a href="https://jsonforms.io/docs/uischema/controls">controls</a>). That rule scopes inside a row resolve
+   against the row: (not verified).</li>
+<li><strong>Validation.</strong> ajv runs the JSON Schema. Messages go through <code>translateError</code> (JSON Forms), or
+   <code>customValidate</code> / <code>transformErrors</code> (RJSF)
+   (<a href="https://rjsf-team.github.io/react-jsonschema-form/docs/usage/validation">RJSF validation</a>), or
+   ajv-errors' <code>errorMessage</code> (<a href="https://github.com/ajv-validator/ajv-errors">ajv-errors</a>).</li>
+<li><strong>Versioning.</strong> Nothing beyond <code>$id</code> / <code>$schema</code>
+   (<a href="https://json-schema.org/draft/2020-12/json-schema-core#section-8.2.1">core §8</a>).</li>
+</ol>
+<h3 id="35-formio">3.5 Form.io</h3>
+<ol>
+<li><strong>Visibility.</strong> <code>conditional</code> takes one of three shapes: the legacy <code>{show, when, eq}</code>, the
+   simple <code>{show, conjunction: "all"|"any", conditions: [{component, operator, value}]}</code>, and the
+   JSON Logic <code>{json: ...}</code>
+   (<a href="https://github.com/formio/core/blob/master/src/types/BaseComponent.ts">BaseComponent.ts</a>;
+   <a href="https://github.com/formio/core/blob/master/src/utils/conditions.ts">conditions.ts</a>). There is
+   also <code>customConditional</code>, a JavaScript string. The simple operators are <code>isEmpty</code> (verified),
+   plus <code>isEqual</code>, <code>isNotEqual</code>, <code>isNotEmpty</code>, <code>lessThan</code>, <code>greaterThan</code>, <code>…OrEqual</code>, the
+   <code>dateGreaterThan</code> family, <code>includes</code>, <code>notIncludes</code>, <code>startsWith</code> and <code>endsWith</code>. These others
+   are inferred from the class names in
+   <a href="https://github.com/formio/formio.js/tree/master/src/utils/conditionOperators">conditionOperators</a>
+   and were not each verified. <code>clearOnHide</code> defaults to true. <strong>Repeaters:</strong> conditions receive
+   <code>row</code>, the current row's data, and simple conditions resolve paths using the row index.</li>
+<li><strong>Option lists.</strong> <code>dataSrc</code> is one of <code>values|json|url|resource|custom</code>, with <code>filter</code>.
+   <code>refreshOn</code> names the field whose change reloads the list, which is how cascades work
+   (<a href="https://github.com/formio/core/blob/master/src/types/Component.ts">Component.ts</a>).</li>
+<li><strong>Translations.</strong> The renderer option <code>i18n: {es: {"First Name": "Nombre"}}</code> is keyed by the
+   English text (<a href="https://help.form.io/dev/form-development/translations/embedded-translations.md">translations</a>).</li>
+<li><strong>Limits.</strong> <code>datePicker.minDate</code> / <code>maxDate</code>, and <code>validate.min</code> / <code>max</code> / <code>pattern</code>.</li>
+<li><strong>Calculations.</strong> <code>calculateValue</code> is a JavaScript string; <code>allowCalculateOverride</code> and
+   <code>calculateServer</code> are flags. Whether <code>calculateValue</code> accepts JSON Logic: (not verified).</li>
+<li><strong>Repeating groups.</strong> DataGrid and EditGrid.</li>
+<li><strong>Validation.</strong> <code>validate {required, pattern, custom (JS), json (JSON Logic), customMessage}</code>,
+   with per-error message overrides in <code>errors</code>.</li>
+<li><strong>Versioning.</strong> Form revisions. A submission records the form version as <code>_fvid</code>
+   (<a href="https://form.io/features/form-revisions">form revisions</a>).</li>
+</ol>
+<h3 id="36-json-logic-as-a-portable-expression-format">3.6 JSON Logic as a portable expression format</h3>
+<p>A JSON Logic rule is itself JSON: <code>{"==": [{"var": "a"}, 1]}</code>. <code>var</code> takes dot paths and a default.
+The operators are <code>if</code>, <code>==</code>, <code>===</code>, <code>!=</code>, <code>!==</code>, <code>!</code>, <code>!!</code>, <code>and</code>, <code>or</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>
+(with a between form), <code>+ - * / %</code>, <code>min</code>, <code>max</code>, <code>in</code>, <code>cat</code>, <code>substr</code>, <code>missing</code>, <code>missing_some</code>,
+<code>map</code>, <code>filter</code>, <code>reduce</code>, <code>all</code>, <code>some</code>, <code>none</code> and <code>merge</code>
+(<a href="https://jsonlogic.com/operations.html">operations</a>). Because it is data, a server can validate it,
+walk it and rewrite field names inside it. A string expression language allows none of these without
+a parser. Implementations:</p>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Language</th>
+<th>Latest release</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jwadhams/json-logic-js">json-logic-js</a></td>
+<td>JS</td>
+<td>2.0.5, 2024-07-09</td>
+<td>slow-moving; 68 open issues</td>
+</tr>
+<tr>
+<td><a href="https://github.com/nadirizr/json-logic-py">json-logic-py</a></td>
+<td>Python</td>
+<td>0.6.3, 2015</td>
+<td>effectively unmaintained</td>
+</tr>
+<tr>
+<td><a href="https://github.com/panzi/panzi-json-logic">panzi-json-logic</a></td>
+<td>Python</td>
+<td>1.0.1, 2021-09-12</td>
+<td>pure Python</td>
+</tr>
+</tbody>
+</table>
+<p>Form.io uses JSON Logic for conditions and validation.</p>
+<h2 id="4-tanstack-form-vue">4. TanStack Form (Vue)</h2>
+<p>Checked versions: <code>@tanstack/vue-form</code> 1.33.6 and <code>@tanstack/form-core</code> 1.33.6, both published
+2026-11-26 (npm registry); source at TanStack/form <code>main</code> 13b8412 (2026-12-10). Line numbers below
+refer to that commit.</p>
+<p><strong>What it gives a renderer</strong></p>
+<ul>
+<li><strong>Answer shape and names.</strong> <code>defaultValues</code> is a plain nested object. Field names are typed paths
+  in dot and bracket form, such as <code>details.email</code> and <code>people[0].name</code>
+  (<a href="https://github.com/TanStack/form/blob/main/packages/form-core/src/util-types.ts">DeepKeys, util-types.ts:178</a>;
+  <a href="https://tanstack.com/form/latest/docs/framework/vue/guides/validation">validation guide</a>).
+  That type checking does not help a renderer that only learns field names when a stored form loads.
+  The renderer works with plain strings, and the types drop away (inferred).</li>
+<li><strong>Repeaters.</strong> <code>&lt;form.Field name="people" mode="array"&gt;</code>, with row fields named
+  <code>`people[${i}].name`</code>
+  (<a href="https://tanstack.com/form/latest/docs/framework/vue/guides/arrays">arrays guide</a>).
+  <code>pushValue</code>, <code>insertValue</code>, <code>replaceValue</code>, <code>removeValue</code>, <code>swapValues</code>, <code>moveValue</code> and
+  <code>clearValues</code> are available
+  (<a href="https://tanstack.com/form/latest/docs/framework/vue/guides/basic-concepts#array-fields">basic concepts#array-fields</a>;
+  FieldApi.ts:1105-1214). <code>removeValue</code> deletes the row's values and field state (FormApi.ts:2691,
+  2799).</li>
+<li><strong>Validators.</strong> Field-level and form-level validators run on <code>onMount</code>, <code>onChange</code>, <code>onBlur</code> and
+  <code>onSubmit</code>, each with an async form, plus <code>onChangeAsyncDebounceMs</code> (FieldApi.ts:204-264,
+  FormApi.ts:200-229). A form-level validator can return
+  <code>{form, fields: {"people[0].name": "..."}}</code>, which puts errors on the named fields
+  (<a href="https://tanstack.com/form/latest/docs/framework/vue/guides/validation#validation-at-field-level-vs-at-form-level">validation#field vs form level</a>).
+  This is also the place to map server-side errors back onto fields.</li>
+<li><strong>Standard Schema.</strong> A Zod, Valibot or ArkType schema goes straight into a validator slot, with no
+  adapter
+  (<a href="https://tanstack.com/form/latest/docs/framework/vue/guides/validation#standard-schema-libraries">validation#standard-schema-libraries</a>;
+  standardSchemaValidator.ts). The version in which adapters stopped being needed: (not verified).</li>
+<li><strong>Linked fields.</strong> <code>validators.onChangeListenTo: ["start_date"]</code> re-runs a field's validator when
+  another field changes
+  (<a href="https://tanstack.com/form/latest/docs/framework/vue/guides/linked-fields">linked fields</a>).
+  This covers our date limits that depend on another field. The <code>listeners</code> prop
+  (<code>onChange</code>, <code>onBlur</code>, <code>onMount</code>, <code>onUnmount</code>, <code>onSubmit</code>, with debounce) runs side effects such as
+  <code>form.setFieldValue(...)</code> (<a href="https://tanstack.com/form/latest/docs/framework/vue/guides/listeners">listeners</a>).
+  This is how a calculated total would be wired; there is no declarative "computed field".</li>
+<li><strong>Conditional rendering.</strong> <code>form.useSelector(state =&gt; ...)</code> or the <code>&lt;form.Subscribe&gt;</code> slot
+  (<a href="https://tanstack.com/form/latest/docs/framework/vue/guides/basic-concepts#reactivity">basic concepts#reactivity</a>).
+  <code>form.useStore</code> is marked deprecated in vue-form <code>useForm.tsx</code>.</li>
+</ul>
+<p><strong>What it does not give</strong></p>
+<ul>
+<li><strong>A hidden field keeps its answer.</strong> Unmounting a field (FieldApi.ts:905-985) aborts its
+  validation and resets its state, but never touches <code>values</code>. There is no option to drop a value on
+  unmount. The renderer must call <code>form.deleteField(name)</code> (FormApi.ts:2691) itself, according to
+  whatever policy we choose.
+  FHIR, ODK and Form.io all drop or clear hidden answers by default (section 3), so this has to be
+  a stated decision, not left to chance.</li>
+<li><strong>No schema-driven layer.</strong> TanStack does not publish a JSON-schema or schema-driven renderer.
+  The relevant discussions have no answers (<a href="https://github.com/TanStack/form/discussions/1294">#1294</a>,
+  <a href="https://github.com/TanStack/form/discussions/1202">#1202</a>). Third-party attempts are React-only
+  and small: Formedible had 47 stars and a last push on 2026-10-20 (measured: GitHub search,
+  2026-12-16). Nothing turned up for Vue.</li>
+<li><strong>Vue is behind React.</strong> <code>@tanstack/vue-form</code> exports <code>useForm</code>, <code>useField</code>, <code>useFormGroup</code> and
+  <code>useSelector</code>/<code>useStore</code>. React also exports <code>createFormHook</code>, <code>withForm</code>, <code>withFieldGroup</code> and
+  <code>AppField</code>. The Vue guides have no form-composition, UI-libraries or focus-management pages
+  (measured: <code>packages/vue-form/src/index.ts</code> against <code>packages/react-form/src/index.ts</code>, and the
+  <code>docs/framework/{vue,react}/guides</code> folders). A Vue renderer is therefore a hand-written recursive
+  component and does not use a composition helper.</li>
+</ul>
+<p><strong>Verdict.</strong> It is a reasonable small project if the first scope is a form with no repeaters and no
+calculations. TanStack owns the answer state and validation timing. We would write a widget map (our
+inputs to Vue components; FormKit Pro widgets such as currency and dropdown would need replacements),
+a <code>visible_when</code> evaluator (about 30 lines for today's four operators, inferred), an option loader
+for <code>option_group</code> and for each <code>option_source</code> kind, a translation-key resolver, and a converter
+from our validation rule names to validator functions. Repeaters, calculations and hidden-answer
+clearing each add a separate, well-understood piece. Nothing found is missing in a way that blocks the
+work. What would make it ambitious is matching every FormKit Pro widget and the existing client
+helpers (<code>$formula.*</code>, <code>$setDisabledDays</code>, <code>$ida</code>, <code>$getLocations</code>) in the first release.</p>
+<h2 id="5-plain-html-form">5. Plain HTML form</h2>
+<p>Native HTML covers these (WHATWG HTML, living standard):</p>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Native support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Required</td>
+<td><a href="https://html.spec.whatwg.org/multipage/input.html#attr-input-required"><code>required</code></a></td>
+</tr>
+<tr>
+<td>Date and number limits</td>
+<td><a href="https://html.spec.whatwg.org/multipage/input.html#attr-input-min"><code>min</code>/<code>max</code></a> on <code>type=date</code> and <code>type=number</code>; <a href="https://html.spec.whatwg.org/multipage/input.html#attr-input-step"><code>step</code></a></td>
+</tr>
+<tr>
+<td>Text rules</td>
+<td><a href="https://html.spec.whatwg.org/multipage/input.html#attr-input-pattern"><code>pattern</code></a>, <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#attr-fe-minlength"><code>minlength</code>/<code>maxlength</code></a></td>
+</tr>
+<tr>
+<td>Fixed option lists</td>
+<td><a href="https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element"><code>select</code>/<code>optgroup</code>/<code>option</code></a>, <a href="https://html.spec.whatwg.org/multipage/form-elements.html#the-datalist-element"><code>datalist</code></a></td>
+</tr>
+<tr>
+<td>Grouping</td>
+<td><a href="https://html.spec.whatwg.org/multipage/form-elements.html#attr-fieldset-disabled"><code>fieldset</code></a>; <code>disabled</code> on a fieldset disables everything inside it</td>
+</tr>
+<tr>
+<td>Custom messages</td>
+<td><a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#the-constraint-validation-api"><code>setCustomValidity</code>, <code>checkValidity</code>, <code>reportValidity</code>, <code>validity</code></a> (<a href="https://developer.mozilla.org/en-US/docs/Web/API/ValidityState">ValidityState, MDN</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>Two rules matter for show/hide. A disabled control is "barred from constraint validation"
+(<a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#barred-from-constraint-validation">spec</a>),
+and it is left out of the submission
+(<a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set">constructing the entry list, step 5.1</a>).
+The <code>hidden</code> attribute does neither: a hidden <code>required</code> field still blocks submission
+(<a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#interactively-validate-the-constraints">interactively validate the constraints</a>).
+So a plain renderer should hide a condition's fields <strong>and</strong> disable their <code>fieldset</code>, which also
+gives the "drop hidden answers" behaviour of FHIR and ODK for free.</p>
+<p>These need script: show/hide conditions, cascading options, calculations (the
+<a href="https://html.spec.whatwg.org/multipage/form-elements.html#the-output-element"><code>output</code></a> element
+only displays a value that script works out), and repeaters (a
+<a href="https://html.spec.whatwg.org/multipage/scripting.html#the-template-element"><code>template</code></a> must be
+cloned by script). A date limit that depends on another field also needs script, to update <code>min</code>.
+HTML field names are flat strings, so nested and repeater answers need a naming convention such as
+<code>people[0].name</code> that the server parses (inferred). Translation is done on the server when the page
+is rendered.</p>
+<p>A plain HTML renderer is useful as a minimum check that a form makes sense without FormKit. It is a
+poor first target for forms with repeaters or cascades, because then the script it needs grows into a
+small form library of its own.</p>
+<h2 id="6-gaps-in-formkit-ninjas-vocabulary">6. Gaps in formkit-ninja's vocabulary</h2>
+<p>Compared with the module code as it is today (<code>conditions.py</code>, <code>option_sources.py</code>, <code>text_keys.py</code>,
+<code>date_constraints.py</code>, <code>calculations.py</code>, <code>models.py</code>, <code>api.py</code>):</p>
+<ol>
+<li><strong>The structured fields could not be read over the API (closed since, by pull request #162).</strong>
+   When this note was written, the read endpoints (<code>schema/by-uuid</code>,
+   <code>schema/all</code>, <code>node/{id}</code>, <code>list-nodes</code>) returned <code>formkit_schema</code> types, i.e. the compiled FormKit
+   output. <code>visible_when</code>, <code>option_source</code>, <code>text_keys</code>, <code>date_constraints</code> and <code>calculation</code> appeared
+   in <code>api.py</code> only on the write models and were excluded from the node JSON on write.
+   <code>formkit_schema.py</code> did not mention them (measured: grep of both files at 5e84ed5). A
+   second renderer could not use them until some read endpoint returned them. The <code>/structured</code>
+   endpoints now do.</li>
+<li><strong>Conditions: "all" only.</strong> <code>to_if_expression</code> joins with <code>&amp;&amp;</code>. There is no "any", unlike FHIR
+   <code>enableBehavior</code>, JSON Forms <code>OR</code> and Form.io <code>conjunction: "any"</code>. There is no nesting or <code>not</code>.</li>
+<li><strong>Conditions: few operators.</strong> <code>Condition.operator</code> is <code>answered | equals | not_equals</code>. Missing,
+   compared with FHIR and Form.io: <code>greater_than</code>, <code>less_than</code> and their or-equal forms (numbers and
+   dates), "not answered" (FHIR <code>exists: false</code>, Form.io <code>isEmpty</code>), and "includes" for multi-select
+   and checkbox answers (SurveyJS <code>contains</code>/<code>anyof</code>, ODK <code>selected()</code>, Form.io <code>includes</code>). <code>answered</code>
+   compiles to JavaScript truthiness (<code>$get(f).value</code>), so <code>0</code>, <code>false</code> and <code>""</code> count as unanswered.
+   A second renderer has to copy that rule exactly, or the rule should be defined as "not empty".</li>
+<li><strong>Conditions cannot refer to the same repeater row.</strong> <code>FieldRef</code> in <code>option_sources.py</code> has
+   <code>per_index</code>, but <code>Condition</code> has only <code>field</code>. A condition on a field inside a repeater has no
+   stored way to say "this row", as FHIR's nearest-ancestor rule, ODK's relative paths, SurveyJS
+   <code>{panel.q}</code> and Form.io <code>row</code> do.</li>
+<li><strong>No policy for hidden answers.</strong> Nothing states whether a hidden field's answer is kept, cleared
+   or left out of the submission. FHIR and ODK leave it out, and Form.io clears it by default.
+   TanStack keeps it unless told otherwise. FormKit's own behaviour here was not checked
+   (not verified).</li>
+<li><strong>Date limits: sibling fields only.</strong> <code>DateConstraints</code> accepts only <code>min_field</code> and <code>max_field</code>
+   names. There is no fixed date, no "today", and no offset (FHIR <code>minValue</code> + expression, ODK
+   <code>today()</code>, SurveyJS <code>today(n)</code>). The bound must be a sibling, and a field outside the repeater or
+   in the same row cannot be named. The client helper <code>$setDisabledDays</code> is named in the output, not
+   the data, which is fine.</li>
+<li><strong>Calculations name a client helper.</strong> <code>Calculation.formula</code> is a path to a client function, set
+   on the <strong>source</strong> field and run <code>onChange</code>. Every standard puts the calculation on the <strong>target</strong>
+   field as an expression its inputs can be read from (FHIR <code>calculatedExpression</code>, ODK <code>calculation</code>,
+   SurveyJS <code>setValueExpression</code>, Form.io <code>calculateValue</code>). With only a helper name, another renderer
+   has to reimplement each helper, and the server cannot recompute or check a total.</li>
+<li><strong>Validation is still a FormKit string.</strong> Rules live in the node JSON's <code>validation</code> prop
+   (<code>formkit_schema.py:107</code>), e.g. <code>required|number|shouldNotAcceptNegativeValue</code>, which is FormKit's
+   pipe syntax with FormKit-registered custom rules. The issue's audit counts 33 uses of 5 rules.
+   Messages are already structured (<code>text_keys.messages</code>), so rule names and their parameters are
+   the only part missing. Separately, <code>validators</code> holds Python validator strings for code generation, which is a
+   second, unconnected list.</li>
+<li><strong>Option lists: fine as references.</strong> <code>option_source</code> matches ODK's named list plus filter and
+   FHIR's <code>answerValueSet</code>. Two small gaps: a renderer needs a documented contract for what each kind
+   returns (the <code>ida</code> and <code>locations</code> feeds belong to the consumer), and <code>named</code> getters, like
+   calculations, are client functions.</li>
+<li><strong>Translations: fine.</strong> Keys plus a client catalog is the JSON Forms model. FHIR and SurveyJS
+    carry the words in the form instead. Either works for a second renderer, as long as the catalog
+    can be fetched.</li>
+<li><strong>Versioning: fine.</strong> An integer per form type, stamped on each submission event, matches ODK's
+    version and Form.io's <code>_fvid</code>. FHIR's <code>url|version</code> adds nothing we need.</li>
+</ol>
+<h2 id="7-recommendations-opinion-not-fact">7. Recommendations (opinion, not fact)</h2>
+<p>These are my judgements from the evidence above. Each one names the section it rests on.</p>
+<ol>
+<li><strong>Keep a closed condition vocabulary, extended additively. Do not adopt an expression language
+   now.</strong> FHIR, JSON Forms and Form.io show that a closed list with all/any covers ordinary forms,
+   and FHIR says to prefer it when it is enough (3.1, 3.4, 3.5). The issue's audit found 40 of 45
+   conditions already in the simple shape. Add these when a form needs them, as the module's own
+   rule already says:</li>
+<li>a <code>match: "all" | "any"</code> beside the list, or a single <code>{any: [...]}</code> wrapper;</li>
+<li><code>not_answered</code>;</li>
+<li><code>greater_than</code>, <code>greater_or_equal</code>, <code>less_than</code> and <code>less_or_equal</code> for numbers and dates;</li>
+<li><code>includes</code> for multi-select answers;</li>
+<li><code>per_index</code> (same-row) on <code>Condition</code>, reusing <code>FieldRef</code> (gaps 2-4).</li>
+</ol>
+<p>Also define <code>answered</code> as "has a non-empty value" in words, not by JavaScript truthiness.
+   <strong>If an escape hatch is ever needed, use JSON Logic, not FHIRPath, XPath or SurveyJS
+   expressions.</strong> It is data, so <code>save()</code> can validate it and check field names as it does now. It
+   has a JavaScript evaluator, and the subset we would need is small enough to write our own Python
+   evaluator rather than depend on the unmaintained Python packages (3.6). A closed condition list
+   also translates directly into JSON Logic later, so this choice does not close any doors.
+2. <strong>Expose the structured fields on a read endpoint before building any renderer.</strong> Done: this
+   was the one gap that blocked a second renderer outright (gap 1), and the separate <code>/structured</code>
+   form endpoints now return each node's structured fields without the compiled FormKit strings.
+3. <strong>State a hidden-answer policy, and make "clear when hidden" the default.</strong> This matches FHIR,
+   ODK and Form.io (3.1, 3.2, 3.5) and plain HTML's disabled fieldset (5). TanStack needs it written
+   down because its default is the opposite (4). Store it per form, or per node if a form needs an
+   exception, as FHIR does with <code>disabledDisplay</code>.
+4. <strong>Make calculations portable by moving them to the target field as a small arithmetic
+   expression.</strong> Store, for example, <code>{"calculation": {"sum": [{"field": "boys"}, {"field": "girls"}]}}</code>
+   on the total field, as a closed set of operations: sum, difference, product, and sum over a
+   repeater column. Alternatively store the JSON Logic arithmetic subset (<code>+ - * /</code>, <code>var</code>, <code>reduce</code>)
+   (3.6). The server can then recompute and check totals, and any renderer can wire the expression
+   with a TanStack listener (4) or a few lines of script (5). Keep <code>formula</code> as a kind for the
+   existing five helpers until each is restated. The issue says the totals logic also lives in
+   <code>formpostprocess.ts</code>, which is a good place to read the five formulas from.
+5. <strong>Store validation as a list of <code>{rule, args}</code> with a closed set of rule names.</strong> Start with the
+   five in use (<code>shouldNotAcceptNegativeValue</code>, <code>shouldBeWholeNumber</code>, <code>number</code>, <code>length</code>,
+   <code>greaterThanOrEqualSum</code>) plus <code>required</code>, <code>min</code> and <code>max</code>, and compile them to the FormKit pipe
+   string, as the other fields compile today. This matches SurveyJS <code>validators</code> and FHIR
+   <code>targetConstraint</code> (3.1, 3.3). It also maps directly onto TanStack validators, onto HTML
+   attributes for <code>required</code>, <code>min</code>, <code>max</code> and <code>pattern</code>, and onto server-side checks. Messages
+   already have a home in <code>text_keys.messages</code>.
+6. <strong>Add "today" and fixed-date bounds to <code>date_constraints</code> only when a form asks</strong>, following
+   FHIR <code>minValue</code> and ODK <code>today()</code> (gap 6). No change is needed now.
+7. <strong>Smallest useful first TanStack Form renderer.</strong> Its scope would be:
+   - one form, read-only from the new read endpoint;
+   - text, number, date, select, dropdown, radio and checkbox only, with currency as plain number
+     and dropdown as a plain select;
+   - <code>required</code>, <code>min</code> and <code>max</code>, and the five custom rules as validator functions;
+   - <code>visible_when</code> with today's operators, plus the clear-when-hidden policy;
+   - <code>option_group</code> lists, and <code>option_source</code> through one consumer-supplied resolver function;
+   - <code>text_keys</code> through a resolver over the existing catalogs;
+   - submission of the answer object to the existing submission API.</p>
+<p>Leave out repeaters, calculations and <code>date_constraints</code> at first; repeaters are the natural
+   second step, using <code>mode="array"</code>. Of the issue's suggested pilots, only SF_4_1 has no repeater:
+   it has 6 inputs, 2 <code>if</code> conditions, 1 datepicker, no repeater and no <code>onChange</code> (measured: walk
+   of the last copy of these forms bundled with the Partisipa frontend, 2026-11-17, after which
+   forms come from the server). SF_4_2 and TF_13_2_1 each have 1 repeater
+   and no calculation, so they suit the repeater step. The only form with calculations is
+   CFM_2_FF_4 (5). SF_4_1 is the pilot. The pilot form must also have its literal <code>if</code>, <code>options</code> and
+   <code>label</code> strings removed. Under the "a literal wins" rule (<code>docs/structured_schema.md</code>), a node
+   that keeps a literal is not fully described by its structured fields, and the pilot renderer would
+   show something different from FormKit. The <code>/structured</code> read lists, per node, every concern a
+   literal still overrides (<code>literals</code>), so a renderer can refuse or flag such a node instead of
+   silently disagreeing. Measure success by rendering the same form in FormKit and
+   in the TanStack renderer, then comparing the submitted answer objects.
+8. <strong>Use plain HTML as a test, not a product.</strong> A server-rendered HTML version of a flat form
+   (Django template, disabled fieldsets for hidden sections) would check that the structured data is
+   enough without any client library (5). It is cheap after recommendations 2, 3 and 5, and not worth
+   doing before them.</p>
+<h2 id="8-sources">8. Sources</h2>
+<p>Standards and libraries (all read 2026-12-16):</p>
+<ul>
+<li>FHIR R5 Questionnaire: https://hl7.org/fhir/R5/questionnaire-definitions.html</li>
+<li>FHIR R5 QuestionnaireResponse: https://hl7.org/fhir/R5/questionnaireresponse-definitions.html</li>
+<li>FHIR R5 references (canonical <code>|version</code>): https://hl7.org/fhir/R5/references.html#canonical</li>
+<li>SDC STU4 behavior: https://hl7.org/fhir/uv/sdc/STU4/en/behavior.html</li>
+<li>SDC STU4 expressions: https://hl7.org/fhir/uv/sdc/STU4/en/expressions.html</li>
+<li>FHIR extensions, translation: https://hl7.org/fhir/extensions/en/StructureDefinition-translation.html</li>
+<li>FHIR extensions, targetConstraint: https://hl7.org/fhir/extensions/en/StructureDefinition-targetConstraint.html</li>
+<li>FHIR extensions, regex: https://hl7.org/fhir/extensions/en/StructureDefinition-regex.html</li>
+<li>ODK XForms spec 1.0.0: https://getodk.github.io/xforms-spec/ (changelog: https://getodk.github.io/xforms-spec/CHANGELOG.html)</li>
+<li>ODK form logic: https://docs.getodk.org/form-logic/</li>
+<li>ODK operators and functions: https://docs.getodk.org/form-operators-functions/</li>
+<li>ODK form datasets: https://docs.getodk.org/form-datasets/</li>
+<li>ODK form language: https://docs.getodk.org/form-language/</li>
+<li>ODK Central form versions: https://docs.getodk.org/central-forms/#updating-forms-to-a-new-version</li>
+<li>XLSForm: https://xlsform.org/en/</li>
+<li>SurveyJS conditional logic: https://surveyjs.io/form-library/documentation/design-survey/conditional-logic</li>
+<li>SurveyJS question API: https://surveyjs.io/form-library/documentation/api-reference/question</li>
+<li>SurveyJS localization: https://surveyjs.io/form-library/documentation/survey-localization</li>
+<li>SurveyJS validation: https://surveyjs.io/form-library/documentation/data-validation</li>
+<li>SurveyJS dynamic panel: https://surveyjs.io/form-library/documentation/api-reference/dynamic-panel-model</li>
+<li>JSON Forms rules: https://jsonforms.io/docs/uischema/rules</li>
+<li>JSON Forms i18n: https://jsonforms.io/docs/i18n</li>
+<li>JSON Forms UI schema source: https://github.com/eclipsesource/jsonforms/blob/master/packages/core/src/models/uischema.ts</li>
+<li>RJSF dependencies: https://rjsf-team.github.io/react-jsonschema-form/docs/json-schema/dependencies</li>
+<li>RJSF validation: https://rjsf-team.github.io/react-jsonschema-form/docs/usage/validation</li>
+<li>Form.io core types: https://github.com/formio/core/blob/master/src/types/BaseComponent.ts, https://github.com/formio/core/blob/master/src/types/Component.ts</li>
+<li>Form.io condition evaluator: https://github.com/formio/core/blob/master/src/utils/conditions.ts</li>
+<li>Form.io condition operators: https://github.com/formio/formio.js/tree/master/src/utils/conditionOperators</li>
+<li>Form.io logic and conditions: https://help.form.io/userguide/forms/form-building/logic-and-conditions</li>
+<li>Form.io revisions: https://form.io/features/form-revisions</li>
+<li>JSON Schema 2020-12 core: https://json-schema.org/draft/2020-12/json-schema-core</li>
+<li>JSON Schema 2020-12 validation: https://json-schema.org/draft/2020-12/json-schema-validation</li>
+<li>ajv-formats: https://github.com/ajv-validator/ajv-formats; ajv-errors: https://github.com/ajv-validator/ajv-errors</li>
+<li>JSON Logic: https://jsonlogic.com/operations.html; json-logic-js: https://github.com/jwadhams/json-logic-js; json-logic-py: https://github.com/nadirizr/json-logic-py; panzi-json-logic: https://github.com/panzi/panzi-json-logic</li>
+<li>TanStack Form Vue guides: https://tanstack.com/form/latest/docs/framework/vue/guides/basic-concepts, .../arrays, .../validation, .../linked-fields, .../listeners, .../dynamic-validation</li>
+<li>TanStack Form source: https://github.com/TanStack/form (packages/form-core/src/FieldApi.ts, FormApi.ts, util-types.ts, standardSchemaValidator.ts; packages/vue-form/src/index.ts, useForm.tsx)</li>
+<li>TanStack discussions: https://github.com/TanStack/form/discussions/1294, https://github.com/TanStack/form/discussions/1202, https://github.com/TanStack/form/discussions/1365</li>
+<li>WHATWG HTML forms: https://html.spec.whatwg.org/multipage/forms.html, https://html.spec.whatwg.org/multipage/input.html, https://html.spec.whatwg.org/multipage/form-control-infrastructure.html</li>
+<li>MDN ValidityState: https://developer.mozilla.org/en-US/docs/Web/API/ValidityState</li>
+</ul>
+<p>This repository: <code>docs/structured_schema.md</code>; <code>formkit_ninja/conditions.py</code>, <code>option_sources.py</code>,
+<code>text_keys.py</code>, <code>date_constraints.py</code>, <code>calculations.py</code>, <code>models.py</code> (<code>FormKitSchemaNode</code>,
+<code>SchemaVersion</code>), <code>formkit_schema.py</code> (<code>RepeaterNode</code>, <code>validation</code>), <code>api.py</code>,
+<code>form_submission/events.py</code> (<code>schema_version</code>); GitHub issue catalpainternational/formkit-ninja#124.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      &copy; 2023 <a href="https://catalpa.io" target="_blank" rel="noopener">Catalpa International</a>
+
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/orgs/catalpainternational" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","toc.integrate","navigation.top","search.suggest","search.highlight","content.tabs.link","content.code.annotate","content.code.copy"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+    
+  </body>
+</html>
