@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The admin's submission event pages say what happened.** The lists of submission events and separated submission events showed only "SubmissionEvent object (166639)", and an event record showed only its raw contents. All three lists now show the time, the action, the submission and its form, newest first, can be filtered by form and date, and can be searched by a submission's key or its first 8 characters, including one that has since been deleted. Opening an event shows each answer it changed, before and after. The event records list also shows who made the change, where the application records that. Searching event records now needs at least the first 8 characters of a key; the middle of one no longer matches.
 
+### Fixed
+
+- **Writing a submission from its events notices an answer changed in place.** `Submission.write_state` checks that what it stored is what the events hold, but a `pre_save` receiver that edited the answers in place also edited the copy they were compared with, so its change was missed, and a `Decimal` it set raised `TypeError`. Such a write is now rolled back with `ValueError`, and an amount set as an equal `Decimal` is stored; the state passed in is left as it was.
+
 ## [7.6.0] - 2026-12-22
 
 ### Added

@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import uuid
 from dataclasses import fields as dataclass_fields
+from decimal import Decimal
 
 import pytest
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.test import override_settings
 
 from formkit_ninja.form_submission.events import SubmissionState, fold, submission_events
@@ -70,6 +71,51 @@ def test_a_state_that_saving_would_change_is_refused_and_nothing_is_written():
         Submission.write_state(_state(key, {"district": "north", "notes": ""}))
     assert not Submission.objects.filter(pk=key).exists()
     assert SubmissionEventRecord.objects.count() == 0
+
+
+def _receiver_that(change):
+    """A ``pre_save`` receiver that edits the answers where they are, as an application's rule may."""
+
+    def receiver(sender, instance, **kwargs):
+        change(instance.fields)
+
+    return receiver
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        pytest.param(lambda fields: fields.update(district="south"), id="an answer"),
+        pytest.param(lambda fields: fields["sessions"][0].update(count=9), id="an answer in a repeater row"),
+    ],
+)
+def test_a_receiver_that_edits_the_answers_in_place_is_noticed(change):
+    """The caller's state is left alone, so the answer the receiver changed is compared with the one the events hold."""
+    key = str(uuid.uuid4())
+    state = _state(key, {"district": "north", "sessions": [{"uuid": str(uuid.uuid4()), "count": 2}]})
+    before = exactly(state)
+    receiver = _receiver_that(change)
+    pre_save.connect(receiver, sender=Submission)
+    try:
+        with pytest.raises(ValueError, match="not the state"):
+            Submission.write_state(state)
+    finally:
+        pre_save.disconnect(receiver, sender=Submission)
+    assert exactly(state) == before
+    assert not Submission.objects.filter(pk=key).exists()
+
+
+def test_a_receiver_that_sets_the_same_number_as_a_decimal_is_not_a_change():
+    """A ``Decimal`` is stored as the text it already was, so the write stands instead of failing to compare."""
+    key = str(uuid.uuid4())
+    state = _state(key, {"cost": "120.50"})
+    receiver = _receiver_that(lambda fields: fields.update(cost=Decimal(fields["cost"])))
+    pre_save.connect(receiver, sender=Submission)
+    try:
+        written = Submission.write_state(state)
+    finally:
+        pre_save.disconnect(receiver, sender=Submission)
+    assert exactly(SubmissionState.of(written)) == exactly(state)
 
 
 def test_a_refused_write_leaves_the_stored_submission_as_it_was():
